@@ -3855,7 +3855,7 @@
           </div>
           <div class="card timer-side-card">
             <h3>运行说明</h3>
-            <p>计时使用开始时间戳计算，后台被节流后回到前台会自动校正。离开“计时”页也不会中断。</p>
+            <p>计时使用开始时间戳计算，后台被节流后回到前台会自动校正。离开“计时”页也不会中断。锁屏、后台或应用被关闭时，声音和震动提醒可能延迟或无法触发。</p>
             <p class="timer-side-note">首次点开始会解锁提示音；不支持震动或音频的机型会静默跳过。</p>
           </div>
         </aside>
@@ -4462,7 +4462,11 @@
           return -evaluate(current.a);
         case 'bin': {
           const left = evaluate(current.a);
-          const right = evaluate(current.b);
+          // Reuse the evaluated left operand for calculator-relative percentages.
+          const right = current.b.t === 'post' && current.b.op === '%' &&
+            current.b.percentBase === current.a
+            ? left * (evaluate(current.b.a) / 100)
+            : evaluate(current.b);
           switch (current.op) {
             case '+': return left + right;
             case '-': return left - right;
@@ -4495,10 +4499,6 @@
             return factorial(value);
           }
           if (current.op === '%') {
-            // [FIX] 加/减后的百分比取左侧操作数的比例；其他场景仍为 ÷100。
-            if (current.percentBase) {
-              return evaluate(current.percentBase) * value / 100;
-            }
             return value / 100;
           }
           return NaN;
@@ -6108,14 +6108,22 @@
 
     // [FIX] v1.2: check one-sided slopes only when the expression contains
     // abs/floor/ceil/round/sign, avoiding false positives on smooth steep curves.
-    function containsNonsmoothConstruct(node) {
+    function containsNonsmoothConstruct(node, visited = new Set()) {
       if (!node) return false;
       if (node.t === 'call') {
         if (['abs', 'floor', 'ceil', 'round', 'sign'].includes(node.fn)) return true;
-        return containsNonsmoothConstruct(node.a);
+        const custom = envFunctions()[node.fn];
+        if (Object.prototype.hasOwnProperty.call(envFunctions(), node.fn) && custom && !visited.has(node.fn)) {
+          const next = new Set(visited);
+          next.add(node.fn);
+          try {
+            if (containsNonsmoothConstruct(parseExpression(custom.body), next)) return true;
+          } catch (_) { /* Invalid function bodies are handled by evaluation. */ }
+        }
+        return containsNonsmoothConstruct(node.a, visited);
       }
-      if (node.t === 'un' || node.t === 'post') return containsNonsmoothConstruct(node.a);
-      if (node.t === 'bin') return containsNonsmoothConstruct(node.a) || containsNonsmoothConstruct(node.b);
+      if (node.t === 'un' || node.t === 'post') return containsNonsmoothConstruct(node.a, visited);
+      if (node.t === 'bin') return containsNonsmoothConstruct(node.a, visited) || containsNonsmoothConstruct(node.b, visited);
       return false;
     }
 
@@ -7799,11 +7807,13 @@
     function matrixRank(matrix, columns) {
       const copy = matrix.map((row) => row.slice());
       const rowCount = copy.length;
-      let maxAbs = 1;
-      copy.forEach((row) => row.forEach((value, index) => {
-        if (index < columns) maxAbs = Math.max(maxAbs, Math.abs(value));
-      }));
-      const eps = maxAbs * 1e-10;
+      // Equilibrate columns so differently scaled coefficients do not
+      // dominate the rank tolerance.
+      for (let col = 0; col < columns; col += 1) {
+        const scale = Math.max(...copy.map(row => Math.abs(row[col])));
+        if (scale > 0) copy.forEach(row => { row[col] /= scale; });
+      }
+      const eps = Number.EPSILON * Math.max(rowCount, columns) * 16;
       let rank = 0;
       for (let column = 0; column < columns && rank < rowCount; column += 1) {
         let pivot = rank;
@@ -7815,7 +7825,7 @@
         for (let row = rank + 1; row < rowCount; row += 1) {
           const factor = copy[row][column] / copy[rank][column];
           if (factor === 0) continue;
-          for (let col = column; col <= columns; col += 1) {
+          for (let col = column; col < columns; col += 1) {
             copy[row][col] -= factor * copy[rank][col];
           }
         }
@@ -7827,10 +7837,15 @@
     function gaussianSolve(matrix) {
       const n = matrix.length;
       const augmented = matrix.map((row) => row.slice());
-      let maxAbs = 1;
-      augmented.forEach((row) => row.forEach((value) => { maxAbs = Math.max(maxAbs, Math.abs(value)); }));
-      const eps = maxAbs * 1e-10;
+      // Scale each equation using coefficients only, excluding the RHS.
       let determinant = 1;
+      for (const row of augmented) {
+        const scale = Math.max(...row.slice(0, n).map(Math.abs));
+        if (scale === 0) return { singular: true, determinant: 0 };
+        determinant *= scale;
+        for (let col = 0; col <= n; col += 1) row[col] /= scale;
+      }
+      const eps = Number.EPSILON * n * 16;
       let swaps = 0;
 
       for (let column = 0; column < n; column += 1) {
@@ -7873,13 +7888,16 @@
     function renderSingular(matrix, determinant) {
       const rankA = matrixRank(matrix, size);
       const rankAugmented = matrixRank(matrix, size + 1);
-      solutionBadge.textContent = '无唯一解';
+      solutionBadge.textContent = rankA === size || rankAugmented < rankA
+        ? '数值病态' : '无唯一解';
       solutionEl.textContent = '';
       const status = document.createElement('div');
       status.className = 'solution-status';
-      status.textContent = rankAugmented > rankA
-        ? '方程组无解：增广矩阵的秩大于系数矩阵的秩。'
-        : '方程组有无穷多解：系数矩阵不是满秩。';
+      status.textContent = rankA === size || rankAugmented < rankA
+        ? '矩阵数值病态，无法可靠分类，请检查系数尺度。'
+        : rankAugmented > rankA
+          ? '方程组无解：增广矩阵的秩大于系数矩阵的秩。'
+          : '方程组有无穷多解：系数矩阵不是满秩。';
       const detail = document.createElement('div');
       detail.className = 'solution-detail';
       detail.innerHTML = `<strong>det(A) ≈ 0</strong> · 系数矩阵秩 r(A) = ${rankA}，增广矩阵秩 r(A|b) = ${rankAugmented}</div>`;
@@ -9820,7 +9838,8 @@
     config.long = clamp(Number(saved.config && saved.config.long) || 15, 1, 120);
     countdownInputs = {
       h: clamp(Number(saved.countdownInputs && saved.countdownInputs.h) || 0, 0, 99),
-      m: clamp(Number(saved.countdownInputs && saved.countdownInputs.m) || 5, 0, 59),
+      m: clamp(saved.countdownInputs && saved.countdownInputs.m != null &&
+        Number.isFinite(Number(saved.countdownInputs.m)) ? Number(saved.countdownInputs.m) : 5, 0, 59),
       s: clamp(Number(saved.countdownInputs && saved.countdownInputs.s) || 0, 0, 59)
     };
     cycleCount = Number.isFinite(Number(saved.cycleCount)) ? Math.max(0, Math.floor(Number(saved.cycleCount))) : 0;
@@ -10264,9 +10283,9 @@
       const b = app.evaluateNumber(quadB.value);
       const c = app.evaluateNumber(quadC.value);
       if (![a, b, c].every(Number.isFinite)) throw new Error('系数必须是有限数');
-      if (Math.abs(a) < 1e-12) {
-        if (Math.abs(b) < 1e-12) {
-          if (Math.abs(c) < 1e-12) {
+      if (a === 0) {
+        if (b === 0) {
+          if (c === 0) {
             if (quadBadge) quadBadge.textContent = '恒成立';
             quadResult.appendChild(node('div', 'stats-empty', 'a=b=c=0，方程对任意 x 成立。'));
           } else {
@@ -10284,32 +10303,41 @@
         addQuadraticSendButton(quadResult, quadraticRoots);
         return;
       }
-      const discriminant = b * b - 4 * a * c;
-      const sqrtD = discriminant >= 0 ? Math.sqrt(discriminant) : Math.sqrt(-discriminant);
+      // Normalize coefficients and use the stable q-formula to avoid
+      // cancellation when one root is much smaller than the other.
+      const scale = Math.max(Math.abs(a), Math.abs(b), Math.abs(c));
+      const aa = a / scale, bb = b / scale, cc = c / scale;
+      if (aa === 0 || (b !== 0 && bb === 0) || (c !== 0 && cc === 0)) {
+        throw new Error('系数尺度差异超出浮点计算范围');
+      }
+      const discriminant = bb * bb - 4 * aa * cc;
+      const sqrtD = Math.sqrt(Math.abs(discriminant));
       quadResult.appendChild(line('a', fmt(a)));
       quadResult.appendChild(line('b', fmt(b)));
       quadResult.appendChild(line('c', fmt(c)));
-      quadResult.appendChild(line('判别式 Δ = b² − 4ac', fmt(discriminant), true));
-      if (discriminant > 1e-12) {
-        const r1 = (-b + sqrtD) / (2 * a);
-        const r2 = (-b - sqrtD) / (2 * a);
+      quadResult.appendChild(line('归一化判别式 Δ / scale²', fmt(discriminant), true));
+      if (discriminant > 0) {
+        const q = -0.5 * (bb + (bb >= 0 ? sqrtD : -sqrtD));
+        const r1 = q / aa;
+        const r2 = cc / q;
+        if (![r1, r2].every(Number.isFinite)) throw new Error('根超出可表示范围');
         quadraticRoots = [{ real: r1, imag: 0 }, { real: r2, imag: 0 }];
         if (quadBadge) quadBadge.textContent = '两个实根';
         quadResult.appendChild(line('x₁', fmt(r1), true));
         quadResult.appendChild(line('x₂', fmt(r2), true));
         quadResult.appendChild(node('div', 'quad-steps',
-          `Δ > 0，有两个不同实根：\nx₁ = (−b + √Δ) / 2a = ${fmt(r1)}\nx₂ = (−b − √Δ) / 2a = ${fmt(r2)}`));
+          `Δ > 0，有两个不同实根：\n使用稳定求根公式：\nx₁ = ${fmt(r1)}\nx₂ = ${fmt(r2)}`));
         addQuadraticSendButton(quadResult, quadraticRoots);
-      } else if (Math.abs(discriminant) <= 1e-12) {
-        const root = -b / (2 * a);
+      } else if (discriminant === 0) {
+        const root = -bb / (2 * aa);
         quadraticRoots = [{ real: root, imag: 0 }];
         if (quadBadge) quadBadge.textContent = '重根';
         quadResult.appendChild(line('x₁ = x₂', fmt(root), true));
         quadResult.appendChild(node('div', 'quad-steps', `Δ = 0，重根：\nx = −b / 2a = ${fmt(root)}`));
         addQuadraticSendButton(quadResult, quadraticRoots);
       } else {
-        const real = -b / (2 * a);
-        const imag = sqrtD / Math.abs(2 * a);
+        const real = -bb / (2 * aa);
+        const imag = sqrtD / Math.abs(2 * aa);
         quadraticRoots = [{ real, imag }, { real, imag: -imag }];
         if (quadBadge) quadBadge.textContent = '共轭复根';
         quadResult.appendChild(line('实部', fmt(real), true));
@@ -10358,11 +10386,15 @@
       const left = app.evaluateNumber(newtonA.value);
       const right = app.evaluateNumber(newtonB.value);
       let start = app.evaluateNumber(newtonX0.value);
-      if (!(left < right)) throw new Error('区间必须满足 a < b');
-      if (!Number.isFinite(start)) start = (left + right) / 2;
+      if (!Number.isFinite(left) || !Number.isFinite(right) || !(left < right)) {
+        throw new Error('区间端点必须为有限数且满足 a < b');
+      }
+      const midpoint = (a, b) => a / 2 + b / 2;
+      if (!Number.isFinite(start)) start = midpoint(left, right);
       const h = (x) => f.evaluate(x) - g.evaluate(x);
-      const tolerance = 1e-10;
-      const within = (x) => x >= left - 1e-9 && x <= right + 1e-9;
+      const within = (x) => x >= left && x <= right;
+      const xTolerance = (x) => 1e-12 * Math.max(1, Math.abs(x));
+      const opposite = (a, b) => (a < 0 && b > 0) || (a > 0 && b < 0);
       let result = null;
 
       const newton = (initial) => {
@@ -10370,66 +10402,68 @@
         for (let i = 1; i <= 60; i += 1) {
           const y = h(x);
           if (!Number.isFinite(y)) return null;
-          if (Math.abs(y) < tolerance) return { x, residual: y, iterations: i, method: '牛顿迭代' };
+          if (y === 0) return { x, residual: y, iterations: i, method: '牛顿迭代' };
           const step = Math.max(1e-7, Math.abs(x) * 1e-6);
-          const slope = (h(x + step) - h(x - step)) / (2 * step);
-          if (!Number.isFinite(slope) || Math.abs(slope) < 1e-14) return null;
-          const next = x - y / slope;
-          if (!Number.isFinite(next)) return null;
-          if (Math.abs(next - x) < 1e-13) {
-            const ry = h(next);
-            if (Number.isFinite(ry) && Math.abs(ry) < 1e-7) {
-              return { x: next, residual: ry, iterations: i, method: '牛顿迭代' };
-            }
-            return null;
+          const yl = h(x - step), yr = h(x + step);
+          const slope = (yr - yl) / (2 * step);
+          if (!Number.isFinite(slope) || slope === 0) return null;
+          const correction = y / slope;
+          if (!Number.isFinite(correction)) return null;
+          // A small absolute residual alone is not evidence of a root.
+          // Unbracketed approximations are candidates, not existence proofs.
+          if (Math.abs(correction) <= xTolerance(x) &&
+              Math.abs(y) <= 1e-7 * Math.max(Math.abs(yl), Math.abs(yr))) {
+            return { x, residual: y, iterations: i, method: '牛顿迭代（近似候选）', candidate: true };
           }
+          const next = x - correction;
+          if (!Number.isFinite(next) || !within(next) || next === x) return null;
           x = next;
-          if (!within(x)) return null;
         }
         return null;
       };
 
-      const candidates = [clampNumber(start, left, right), (left + right) / 2, left + (right - left) * 0.25, left + (right - left) * 0.75];
+      const mid = midpoint(left, right);
+      const candidates = [clampNumber(start, left, right), mid, midpoint(left, mid), midpoint(mid, right)];
       for (const initial of candidates) {
         const found = newton(initial);
         if (found && within(found.x)) { result = found; break; }
       }
 
       if (!result) {
-        const endLeft = h(left);
-        const endRight = h(right);
-        if (Number.isFinite(endLeft) && Math.abs(endLeft) < 1e-8) {
+        const endLeft = h(left), endRight = h(right);
+        if (endLeft === 0) {
           result = { x: left, residual: endLeft, iterations: 0, method: '端点检查' };
-        } else if (Number.isFinite(endRight) && Math.abs(endRight) < 1e-8) {
+        } else if (endRight === 0) {
           result = { x: right, residual: endRight, iterations: 0, method: '端点检查' };
         } else {
           const scan = 280;
-          let previousX = left;
-          let previousY = h(left);
+          let previousX = left, previousY = endLeft;
           for (let i = 1; i <= scan; i += 1) {
-            const x = left + (right - left) * (i / scan);
+            const t = i / scan;
+            const x = left * (1 - t) + right * t;
             const y = h(x);
-            if (Number.isFinite(previousY) && Number.isFinite(y) && previousY * y <= 0) {
-              let lo = previousX;
-              let hi = x;
-              let flo = previousY;
-              for (let k = 0; k < 80; k += 1) {
-                const mid = (lo + hi) / 2;
-                const fm = h(mid);
-                if (!Number.isFinite(fm)) break;
-                if (Math.abs(fm) < tolerance) { lo = mid; hi = mid; break; }
-                if (flo * fm <= 0) hi = mid;
-                else { lo = mid; flo = fm; }
-              }
-              const root = (lo + hi) / 2;
-              const residual = h(root);
-              if (Number.isFinite(residual) && Math.abs(residual) < 1e-7) {
-                result = { x: root, residual, iterations: scan, method: '区间二分' };
-                break;
-              }
+            if (y === 0) {
+              result = { x, residual: y, iterations: i, method: '区间扫描' };
+              break;
             }
-            previousX = x;
-            previousY = y;
+            if (Number.isFinite(previousY) && Number.isFinite(y) && opposite(previousY, y)) {
+              let lo = previousX, hi = x, flo = previousY;
+              const scale = Math.max(Math.abs(previousY), Math.abs(y));
+              for (let k = 1; k <= 80; k += 1) {
+                const m = midpoint(lo, hi), fm = h(m);
+                if (!Number.isFinite(fm)) break;
+                if (fm === 0 || (hi - lo <= xTolerance(m) &&
+                    Math.abs(fm) <= 1e-7 * scale)) {
+                  result = { x: m, residual: fm, iterations: k, method: '区间二分', candidate: fm !== 0 };
+                  break;
+                }
+                if (m === lo || m === hi) break;
+                if (opposite(flo, fm)) hi = m;
+                else { lo = m; flo = fm; }
+              }
+              if (result) break;
+            }
+            previousX = x; previousY = y;
           }
         }
       }
@@ -10440,7 +10474,7 @@
         return;
       }
       numericRoot = result;
-      if (newtonBadge) newtonBadge.textContent = '已找到';
+      if (newtonBadge) newtonBadge.textContent = result.candidate ? '近似候选' : '已找到';
       newtonResult.appendChild(line('近似根 x*', fmt(result.x), true));
       newtonResult.appendChild(line('残差 |f−g|', fmt(Math.abs(result.residual)), true));
       newtonResult.appendChild(line('方法', result.method));

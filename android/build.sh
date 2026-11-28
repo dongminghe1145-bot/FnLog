@@ -61,8 +61,8 @@ echo "[5/5] Signing..."
 "$APKSIGNER" sign \
   --ks "$KEYSTORE" \
   --ks-key-alias "$KEY_ALIAS" \
-  --ks-pass "pass:$STORE_PASS" \
-  --key-pass "pass:$KEY_PASS" \
+  --ks-pass env:STORE_PASS \
+  --key-pass env:KEY_PASS \
   --out "output/$OUTPUT_NAME" \
   build/aligned.apk
 

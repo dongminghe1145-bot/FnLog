@@ -92,8 +92,13 @@ public class MainActivity extends Activity {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, String url) {
                 if (url == null) return false;
-                if (url.startsWith("file:///android_asset/") || url.startsWith("about:")) {
+                if ("file:///android_asset/index.html".equals(url)) {
                     return false;
+                }
+                Uri uri = Uri.parse(url);
+                if (!"https".equalsIgnoreCase(uri.getScheme()) &&
+                        !"http".equalsIgnoreCase(uri.getScheme())) {
+                    return true;
                 }
                 try {
                     startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
@@ -121,9 +126,11 @@ public class MainActivity extends Activity {
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         settings.setDatabaseEnabled(true);
-        settings.setAllowFileAccess(true);
+        settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
-        settings.setAllowFileAccessFromFileURLs(true);
+        settings.setAllowFileAccessFromFileURLs(false);
+        // TODO: migrate to a secure asset origin with storage migration and CORS tests.
+        // Universal file-origin access is retained temporarily for legacy FX requests.
         settings.setAllowUniversalAccessFromFileURLs(true);
         settings.setJavaScriptCanOpenWindowsAutomatically(false);
         settings.setSupportMultipleWindows(false);
