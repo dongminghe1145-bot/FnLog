@@ -19,7 +19,7 @@
 
 一个离线优先、单文件网页 + Android WebView 壳的数学工作台。
 
-**状态：Beta 3.0.0-beta.2**  
+**状态：v3.0 Beta 2（Beta）**  
 应用名：函数志FnLog  
 包名：`com.mathlab.functionworkshop`
 
