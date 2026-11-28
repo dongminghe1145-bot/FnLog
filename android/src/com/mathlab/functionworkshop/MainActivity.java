@@ -203,7 +203,7 @@ public class MainActivity extends Activity {
         layer.addView(column, columnParams);
 
         TextView footer = new TextView(this);
-        footer.setText("VERSION 3.0.0-BETA · APPLE 视觉 · 全新 FN 标识");
+        footer.setText("VERSION 3.0.0-BETA.2 · APPLE 视觉 · 全新 FN 标识");
         footer.setTextColor(COLOR_MUTED);
         footer.setTextSize(TypedValue.COMPLEX_UNIT_SP, 8);
         footer.setLetterSpacing(0.08f);

@@ -5,7 +5,7 @@
 >
 > **请前往 [Releases](https://github.com/dongminghe1145-bot/FnLog/releases) 页面，在对应版本的 “Assets” 中下载：**
 >
-> ### [`FnLog-v3.0.0-beta-android-universal.apk`](https://github.com/dongminghe1145-bot/FnLog/releases)
+> ### [`FnLog-v3.0.0-beta.2-android-universal.apk`](https://github.com/dongminghe1145-bot/FnLog/releases)
 >
 > **不要点击 “Code → Download ZIP”**，那是源代码，不能直接安装。
 >
@@ -13,13 +13,13 @@
 
 | 我想…… | 去哪里 |
 |---|---|
-| 安装 Android 测试版 | **Releases → Assets → `FnLog-v3.0.0-beta-android-universal.apk`** |
+| 安装 Android 测试版 | **Releases → Assets → `FnLog-v3.0.0-beta.2-android-universal.apk`** |
 | 查看/编译源码 | **Code → Download ZIP** 或 `git clone` |
 | 反馈问题 | **Issues** |
 
 一个离线优先、单文件网页 + Android WebView 壳的数学工作台。
 
-**状态：Beta 3.0.0-beta**  
+**状态：Beta 3.0.0-beta.2**  
 应用名：函数志FnLog  
 包名：`com.mathlab.functionworkshop`
 
