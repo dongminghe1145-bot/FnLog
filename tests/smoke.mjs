@@ -37,7 +37,14 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 1000
   });
 
   await page.goto(pageUrl, { waitUntil: 'load' });
-  await page.waitForTimeout(300);
+  await page.waitForTimeout(700);
+
+  // [Beta-3.1] 首次引导：出现后跳过，避免遮挡后续点击
+  const onboard = await page.$('.onboard-backdrop');
+  if (onboard) {
+    await page.click('.onboard-backdrop .ghost-btn');
+    await page.waitForTimeout(150);
+  }
 
   const tabs = await page.$$eval('[data-tab]', (els) => els.map((el) => el.dataset.tab));
   if (tabs.length !== 7) throw new Error(`expected 7 tabs, got ${tabs.length}`);
@@ -62,6 +69,52 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 1000
   await page.waitForTimeout(400);
   const online = await page.$eval('#rateSource', (el) => el.classList.contains('is-online'));
   if (!online) throw new Error('native rate refresh did not switch the source to online');
+
+  // [Beta-3.1] 多语言切换器与本机数据操作
+  const langButtons = await page.$$eval('#langGroup [data-lang]', (els) => els.map((el) => el.dataset.lang));
+  if (langButtons.length !== 4) throw new Error(`expected 4 language buttons, got ${langButtons.length}`);
+  await page.click('#themeTrigger');
+  await page.click('#langGroup [data-lang="ja-JP"]');
+  await page.waitForTimeout(200);
+  if ((await page.getAttribute('html', 'lang')) !== 'ja-JP') throw new Error('language did not switch to ja-JP');
+  await page.click('#langGroup [data-lang="zh-CN"]');
+  await page.click('#themeDone');
+  await page.waitForTimeout(150);
+  if (!(await page.$('#dataActions'))) throw new Error('data export/import actions missing');
+
+  // [Beta-3.1] 历史搜索、置顶与收藏
+  await page.click('[data-tab="calc"]');
+  await page.fill('#calcInput', '2+3');
+  await page.press('#calcInput', 'Enter');
+  await page.waitForTimeout(250);
+  if ((await page.$$('.history-row')).length < 1) throw new Error('history row not rendered');
+  await page.fill('#historySearch', 'zzz');
+  await page.waitForTimeout(150);
+  if ((await page.$$('.history-row')).length !== 0) throw new Error('history search did not filter');
+  await page.fill('#historySearch', '');
+  await page.waitForTimeout(150);
+  await page.click('.history-row .history-flag');
+  await page.waitForTimeout(150);
+  if (!(await page.$('.history-flag.is-on'))) throw new Error('history pin did not toggle');
+
+  // [Beta-3.1] 跨模块发送：计算器 → 图像
+  await page.fill('#calcInput', 'sin(x)');
+  await page.waitForTimeout(150);
+  await page.click('#calcSendRow .ghost-btn');
+  await page.waitForTimeout(300);
+  const graphExpr = await page.inputValue('#graphExpr');
+  if (graphExpr !== 'sin(x)') throw new Error(`send-to-graph failed, expr=${graphExpr}`);
+
+  // [Beta-3.1] 图像导出入口
+  if (!(await page.$('#graphExport'))) throw new Error('graph export button missing');
+
+  // [Beta-3.1] 会话恢复：重新载入后仍停留在上次的面板
+  await page.click('[data-tab="stats"]');
+  await page.waitForTimeout(200);
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForTimeout(600);
+  const restored = await page.$eval('.tab.is-active', (el) => el.dataset.tab);
+  if (restored !== 'stats') throw new Error(`session restore failed, active tab=${restored}`);
 
   await context.close();
 }

@@ -3268,6 +3268,11 @@
               <h3>最近计算</h3>
               <button type="button" class="text-btn" id="clearHistory">清空</button>
             </div>
+            <!-- [Beta-3.1] 历史搜索与收藏筛选 -->
+            <div class="history-tools">
+              <input class="text-field history-search" id="historySearch" type="search" placeholder="搜索记录" aria-label="搜索计算记录">
+              <button type="button" class="text-btn" id="historyFavOnly" aria-pressed="false">仅收藏</button>
+            </div>
             <div class="history-list" id="historyList" aria-live="polite"></div>
           </div>
           <div class="card var-card" id="varCard">
@@ -4956,6 +4961,12 @@
     const clearHistoryButton = $('#clearHistory');
     const copyResultButton = $('#copyCalcResult'); // [FIX] 复制结果的入口
     const HISTORY_KEY = 'mathlab.calc.history.v1';
+    /* [Beta-3.1] 搜索、置顶与收藏 */
+    const historySearch = $('#historySearch');
+    const favOnlyButton = $('#historyFavOnly');
+    let historyTerm = '';
+    let historyFavOnly = false;
+    const HISTORY_LIMIT = 20;
 
     if (!inputEl || !resultEl) return { setExpression() {}, evaluate() {} };
 
@@ -4970,7 +4981,7 @@
     if (!Array.isArray(history)) history = [];
     history = history.filter((item) =>
       item && typeof item.expr === 'string' && typeof item.result === 'string' && item.expr.length < 260
-    ).slice(0, 9);
+    ).slice(0, HISTORY_LIMIT);
 
     function setResultClasses(classes) {
       resultEl.className = 'calc-result';
@@ -5026,9 +5037,17 @@
     }
 
     function addHistory(expr, result) {
+      /* [Beta-3.1] 重新计算同一表达式时保留置顶与收藏标记 */
+      const previous = history.find((item) => item.expr === expr && item.result === result);
       history = history.filter((item) => !(item.expr === expr && item.result === result));
-      history.unshift({ expr, result, angle });
-      history = history.slice(0, 9);
+      history.unshift({
+        expr,
+        result,
+        angle,
+        pinned: !!(previous && previous.pinned),
+        fav: !!(previous && previous.fav)
+      });
+      history = history.slice(0, HISTORY_LIMIT);
       // [FIX] 历史持久化：不仅内存渲染，也写入 localStorage。
       writeStorage(HISTORY_KEY, history);
       renderHistory();
@@ -5045,11 +5064,33 @@
 
     function renderHistory() {
       historyList.textContent = '';
-      if (!history.length) {
+      const term = historyTerm.trim().toLowerCase();
+      /* [Beta-3.1] 置顶优先，其次按时间顺序 */
+      const visible = history
+        .filter((item) => (!historyFavOnly || item.fav) &&
+          (!term || item.expr.toLowerCase().includes(term) || item.result.toLowerCase().includes(term)))
+        .sort((left, right) => (right.pinned ? 1 : 0) - (left.pinned ? 1 : 0));
+
+      if (!visible.length) {
         historyList.innerHTML = emptyHistoryMarkup();
         return;
       }
-      for (const item of history) {
+
+      const flagButton = (symbol, onSymbol, label, on, onToggle) => {
+        const flag = document.createElement('button');
+        flag.type = 'button';
+        flag.className = 'history-flag' + (on ? ' is-on' : '');
+        flag.textContent = on ? onSymbol : symbol;
+        flag.setAttribute('aria-label', label);
+        flag.setAttribute('aria-pressed', String(!!on));
+        flag.addEventListener('click', onToggle);
+        return flag;
+      };
+
+      visible.forEach((item) => {
+        const row = document.createElement('div');
+        row.className = 'history-row';
+
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'history-item';
@@ -5072,8 +5113,36 @@
           updatePreview();
           inputEl.scrollLeft = inputEl.scrollWidth;
         });
-        historyList.appendChild(button);
-      }
+
+        const pin = flagButton('△', '▲', item.pinned ? '取消置顶' : '置顶', item.pinned, () => {
+          item.pinned = !item.pinned;
+          writeStorage(HISTORY_KEY, history);
+          renderHistory();
+        });
+        const fav = flagButton('☆', '★', item.fav ? '取消收藏' : '收藏', item.fav, () => {
+          item.fav = !item.fav;
+          writeStorage(HISTORY_KEY, history);
+          renderHistory();
+        });
+
+        row.append(button, pin, fav);
+        historyList.appendChild(row);
+      });
+    }
+
+    if (historySearch) {
+      historySearch.addEventListener('input', () => {
+        historyTerm = historySearch.value;
+        renderHistory();
+      });
+    }
+    if (favOnlyButton) {
+      favOnlyButton.addEventListener('click', () => {
+        historyFavOnly = !historyFavOnly;
+        favOnlyButton.setAttribute('aria-pressed', String(historyFavOnly));
+        favOnlyButton.classList.toggle('is-active', historyFavOnly);
+        renderHistory();
+      });
     }
 
     function syncAngleButtons() {
@@ -5275,10 +5344,13 @@
     }
 
     clearHistoryButton.addEventListener('click', () => {
-      history = [];
+      /* [Beta-3.1] 清空时保留置顶项 */
+      const kept = history.filter((item) => item.pinned);
+      const removed = history.length - kept.length;
+      history = kept;
       writeStorage(HISTORY_KEY, history);
       renderHistory();
-      showToast('计算记录已清空');
+      showToast(removed ? '计算记录已清空（保留置顶）' : '没有可清空的记录');
     });
 
     function setExpression(text, { evaluate = false } = {}) {
@@ -8089,6 +8161,9 @@
     const ctx = canvas.getContext('2d');
     const INK_COLOR = (getComputedStyle(document.documentElement).getPropertyValue('--hw-ink').trim()) || '#1c1c1e';
     const GLYPHS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'x', '+', '−', '×', '÷', '.', '(', ')', 'π'];
+    /* [Beta-3.1] 手写识别：更细网格 + 粗细两阶段匹配 */
+    const HW_GRID = 28;
+    const HW_COARSE = 14;
 
     const state = {
       strokes: [],
@@ -8263,7 +8338,7 @@
       return scratch;
     }
 
-    function blurGrid(grid, size = 24) {
+    function blurGrid(grid, size = HW_GRID) {
       const output = new Float32Array(size * size);
       const kernel = [1, 2, 1];
       for (let y = 0; y < size; y += 1) {
@@ -8286,7 +8361,7 @@
       return output;
     }
 
-    function gridFromCanvas(source, size = 24) {
+    function gridFromCanvas(source, size = HW_GRID) {
       const sourceCtx = source.getContext('2d', { willReadFrequently: true });
       const image = sourceCtx.getImageData(0, 0, source.width, source.height);
       const block = source.width / size;
@@ -8311,7 +8386,7 @@
       return blurGrid(grid, size);
     }
 
-    function renderFontTemplate(text, font) {
+    function renderFontTemplate(text, font, rotateDeg = 0) {
       const raw = makeScratchCanvas(160);
       const rawCtx = raw.getContext('2d', { willReadFrequently: true });
       rawCtx.clearRect(0, 0, 160, 160);
@@ -8346,6 +8421,12 @@
 
       const normalized = makeScratchCanvas(120);
       const normalizedCtx = normalized.getContext('2d');
+      if (rotateDeg) {
+        /* [Beta-3.1] 倾斜增广：围绕中心旋转后再归一化 */
+        normalizedCtx.translate(60, 60);
+        normalizedCtx.rotate((rotateDeg * Math.PI) / 180);
+        normalizedCtx.translate(-60, -60);
+      }
       normalizedCtx.drawImage(
         raw,
         minX, minY, glyphWidth, glyphHeight,
@@ -8431,7 +8512,7 @@
       return gridFromCanvas(canvas);
     }
 
-    function buildStrokeTemplates() {
+    function strokeDefinitions() {
       const three = [
         ...cubicPoints([35, 20], [45, 8], [72, 10], [70, 29]),
         ...cubicPoints([69, 39], [58, 46], [49, 48]),
@@ -8505,8 +8586,19 @@
         [[62, 25], [65, 83]]
       ];
 
-      const definitions = [
+      /* [Beta-3.1] 补齐 1 与 ÷ 的笔画模板 */
+      const one = [[[50, 14], [50, 88]]];
+      const oneFlag = [[[37, 28], [50, 14], [50, 88]]];
+      const divide = [
+        [[26, 50], [74, 50]],
+        [[50, 26], [50, 33]],
+        [[50, 67], [50, 74]]
+      ];
+
+      return [
         { char: '0', strokes: zero },
+        { char: '1', strokes: one },
+        { char: '1', strokes: oneFlag },
         { char: '2', strokes: two },
         { char: '3', strokes: [three] },
         { char: '3', strokes: threeSplit },
@@ -8522,17 +8614,107 @@
         { char: '×', strokes: cross },
         { char: '+', strokes: plus },
         { char: '−', strokes: minus },
+        { char: '÷', strokes: divide },
         { char: '(', strokes: leftParen },
         { char: ')', strokes: rightParen },
         { char: 'π', strokes: pi }
       ];
+    }
 
-      return definitions
+    function buildStrokeTemplates() {
+      return strokeDefinitions()
         .map((definition) => {
           const grid = renderCustomStrokeTemplate(definition.strokes);
           return grid ? { char: definition.char, grid } : null;
         })
         .filter(Boolean);
+    }
+
+    /* [Beta-3.1] 降采样、投影轮廓相似度、笔画增广与平滑 */
+    function downsampleGrid(grid, from, to) {
+      const factor = from / to;
+      const output = new Float32Array(to * to);
+      for (let y = 0; y < to; y += 1) {
+        for (let x = 0; x < to; x += 1) {
+          const sy = Math.floor(y * factor);
+          const sx = Math.floor(x * factor);
+          const ey = Math.min(from, Math.ceil((y + 1) * factor));
+          const ex = Math.min(from, Math.ceil((x + 1) * factor));
+          let sum = 0;
+          let count = 0;
+          for (let py = sy; py < ey; py += 1) {
+            for (let px = sx; px < ex; px += 1) {
+              sum += grid[py * from + px];
+              count += 1;
+            }
+          }
+          output[y * to + x] = count ? sum / count : 0;
+        }
+      }
+      return output;
+    }
+
+    function cosine(p, q) {
+      let dot = 0;
+      let normP = 0;
+      let normQ = 0;
+      for (let i = 0; i < p.length; i += 1) {
+        dot += p[i] * q[i];
+        normP += p[i] * p[i];
+        normQ += q[i] * q[i];
+      }
+      if (normP === 0 || normQ === 0) return 0;
+      return dot / Math.sqrt(normP * normQ);
+    }
+
+    function projectionSimilarity(a, b, size) {
+      const rowsA = new Float32Array(size);
+      const colsA = new Float32Array(size);
+      const rowsB = new Float32Array(size);
+      const colsB = new Float32Array(size);
+      for (let y = 0; y < size; y += 1) {
+        for (let x = 0; x < size; x += 1) {
+          const valueA = a[y * size + x];
+          const valueB = b[y * size + x];
+          rowsA[y] += valueA;
+          colsA[x] += valueA;
+          rowsB[y] += valueB;
+          colsB[x] += valueB;
+        }
+      }
+      return 0.5 * (cosine(rowsA, rowsB) + cosine(colsA, colsB));
+    }
+
+    function augmentStrokes(strokes, { rotate = 0, shear = 0, scaleX = 1, scaleY = 1 } = {}) {
+      const cos = Math.cos(rotate);
+      const sin = Math.sin(rotate);
+      return strokes.map((stroke) => stroke.map(([x, y]) => {
+        const cx = x - 50;
+        const cy = y - 50;
+        const shearedX = cx + shear * cy;
+        return [
+          (shearedX * cos - cy * sin) * scaleX + 50,
+          (shearedX * sin + cy * cos) * scaleY + 50
+        ];
+      }));
+    }
+
+    function smoothStrokes(strokes) {
+      return strokes.map((stroke) => {
+        if (stroke.length < 4) return stroke;
+        const output = [stroke[0]];
+        for (let i = 1; i < stroke.length - 1; i += 1) {
+          const prev = stroke[i - 1];
+          const current = stroke[i];
+          const next = stroke[i + 1];
+          output.push({
+            x: (prev.x + current.x * 2 + next.x) / 4,
+            y: (prev.y + current.y * 2 + next.y) / 4
+          });
+        }
+        output.push(stroke[stroke.length - 1]);
+        return output;
+      });
     }
 
     function buildTemplates() {
@@ -8550,8 +8732,35 @@
           const grid = renderFontTemplate(text, font);
           if (grid) templates.push({ char: glyph, grid });
         }
+        /* [Beta-3.1] 倾斜增广：容忍手写时的左右倾斜 */
+        for (const font of fonts.slice(0, 2)) {
+          for (const degree of [-8, 8]) {
+            const grid = renderFontTemplate(text, font, degree);
+            if (grid) templates.push({ char: glyph, grid });
+          }
+        }
       }
-      return templates.concat(buildStrokeTemplates());
+
+      /* [Beta-3.1] 笔画模板增广：旋转与错切 */
+      strokeDefinitions().forEach((definition) => {
+        const variants = [
+          definition.strokes,
+          augmentStrokes(definition.strokes, { rotate: -0.14 }),
+          augmentStrokes(definition.strokes, { rotate: 0.14 }),
+          augmentStrokes(definition.strokes, { shear: 0.18 }),
+          augmentStrokes(definition.strokes, { shear: -0.18 })
+        ];
+        variants.forEach((strokes) => {
+          const grid = renderCustomStrokeTemplate(strokes);
+          if (grid) templates.push({ char: definition.char, grid });
+        });
+      });
+
+      return templates.map((template) => ({
+        char: template.char,
+        grid: template.grid,
+        coarse: downsampleGrid(template.grid, HW_GRID, HW_COARSE)
+      }));
     }
 
     function renderInkTemplate(strokes) {
@@ -8614,8 +8823,7 @@
       return gridFromCanvas(normalized);
     }
 
-    function inkSimilarity(a, b) {
-      const size = 24;
+    function inkSimilarity(a, b, size = HW_GRID, range = 2) {
       let best = 0;
       let normB = 0;
       for (let i = 0; i < b.length; i += 1) normB += b[i] * b[i];
@@ -8623,16 +8831,17 @@
       for (let i = 0; i < a.length; i += 1) normA += a[i] * a[i];
       if (normA === 0 || normB === 0) return 0;
 
-      for (let shiftY = -1; shiftY <= 1; shiftY += 1) {
-        for (let shiftX = -1; shiftX <= 1; shiftX += 1) {
+      for (let shiftY = -range; shiftY <= range; shiftY += 1) {
+        for (let shiftX = -range; shiftX <= range; shiftX += 1) {
           let dot = 0;
-          for (let y = 1; y < size - 1; y += 1) {
-            for (let x = 1; x < size - 1; x += 1) {
+          for (let y = 0; y < size; y += 1) {
+            const by = y + shiftY;
+            if (by < 0 || by >= size) continue;
+            for (let x = 0; x < size; x += 1) {
               const valueA = a[y * size + x];
               if (valueA === 0) continue;
               const bx = x + shiftX;
-              const by = y + shiftY;
-              if (bx < 0 || bx >= size || by < 0 || by >= size) continue;
+              if (bx < 0 || bx >= size) continue;
               dot += valueA * b[by * size + bx];
             }
           }
@@ -8717,20 +8926,37 @@
 
     function recognizeInk(strokes) {
       const templates = ensureTemplates();
-      const grid = renderInkTemplate(strokes);
-      if (!grid || !templates.length) return [];
+      if (!templates.length || !strokes || !strokes.length) return [];
       const metrics = analyzeInk(strokes);
-      const scores = {};
+      const grid = renderInkTemplate(smoothStrokes(strokes));
+      if (!grid) return [];
+      const coarse = downsampleGrid(grid, HW_GRID, HW_COARSE);
 
+      /* [Beta-3.1] 阶段一：粗网格快速筛选，每个字符保留最佳模板 */
+      const bestByChar = {};
       templates.forEach((template) => {
-        const score = inkSimilarity(grid, template.grid);
-        if (!scores[template.char] || score > scores[template.char]) {
-          scores[template.char] = score;
+        const score = inkSimilarity(coarse, template.coarse, HW_COARSE, 1);
+        const current = bestByChar[template.char];
+        if (!current || score > current.score) {
+          bestByChar[template.char] = { score, template };
         }
+      });
+
+      /* [Beta-3.1] 阶段二：细网格匹配 + 投影轮廓相似度 */
+      const scores = {};
+      Object.keys(bestByChar).forEach((char) => {
+        const template = bestByChar[char].template;
+        const fine = inkSimilarity(grid, template.grid, HW_GRID, 2);
+        const profile = projectionSimilarity(grid, template.grid, HW_GRID);
+        scores[char] = fine * 0.82 + profile * 0.18;
       });
 
       const boost = (char, amount) => {
         scores[char] = Math.max(0, (scores[char] || 0) + amount);
+      };
+      /* [Beta-3.1] 与笔画结构明显不符的候选降权 */
+      const damp = (char, amount) => {
+        if (scores[char] !== undefined) scores[char] = Math.max(0, scores[char] - amount);
       };
 
       const tinyDot = metrics.maxDimension < 14 && metrics.strokeCount <= 1;
@@ -8747,6 +8973,26 @@
         boost('x', 0.16);
       }
       if (metrics.closed) boost('0', 0.18);
+
+      const strokeCount = metrics.strokeCount;
+      if (strokeCount === 1) {
+        damp('+', 0.08);
+        damp('×', 0.04);
+        damp('÷', 0.10);
+        damp('π', 0.12);
+        damp('4', 0.04);
+      } else if (strokeCount === 2) {
+        damp('π', 0.08);
+        damp('−', 0.06);
+        damp('.', 0.06);
+      } else if (strokeCount >= 3) {
+        damp('−', 0.10);
+        damp('1', 0.08);
+        damp('(', 0.08);
+        damp(')', 0.08);
+        damp('.', 0.10);
+        damp('0', 0.06);
+      }
 
       const sorted = Object.keys(scores).sort((left, right) => scores[right] - scores[left]);
       return sorted.slice(0, 5);
@@ -8929,6 +9175,9 @@
     syncExpressionButtons();
     resizeCanvas();
     redrawInk();
+
+    /* [Beta-3.1] 评估钩子：仅供 tests/handwriting.mjs 量化识别率 */
+    window.__fnlogHwTest = { recognize: recognizeInk, analyze: analyzeInk, strokeDefinitions };
 
     return { onShow };
   }
@@ -10733,6 +10982,647 @@
   applyTheme({ persist: false });
 })();
 </script>
+<!-- [Beta-3.1] 多语言字典（构建时注入） -->
+<script>
+/*FNLOG_I18N_DICT*/
+</script>
+
+<style>
+  /* [Beta-3.1] 新增组件样式 */
+  #langGroup { grid-template-columns: repeat(2, 1fr); }
+  .data-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .sendto-row {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line);
+  }
+  .sendto-label {
+    color: var(--muted-2); font-family: var(--mono); font-size: 9px;
+    letter-spacing: .08em; text-transform: uppercase;
+  }
+  .history-tools { display: flex; align-items: center; gap: 8px; margin: 10px 0 8px; }
+  .history-search { flex: 1 1 auto; height: 34px; font-size: 12px; }
+  .history-row { display: flex; align-items: stretch; gap: 6px; }
+  .history-row .history-item { flex: 1 1 auto; min-width: 0; }
+  .history-flag {
+    flex: 0 0 auto; width: 30px; border: 1px solid var(--line); border-radius: 9px;
+    color: var(--muted-2); background: transparent; font-size: 12px;
+  }
+  .history-flag.is-on { color: var(--mint); border-color: var(--mint-line); background: var(--mint-faint); }
+  #historyFavOnly.is-active { color: var(--mint); }
+  .onboard-backdrop {
+    position: fixed; inset: 0; z-index: 140; display: grid; place-items: center;
+    padding: 20px; background: rgba(0, 0, 0, .5);
+  }
+  .onboard-card {
+    width: min(420px, 100%); padding: 24px;
+    border: 1px solid var(--glass-border); border-radius: 18px;
+    color: var(--ink); background: var(--glass);
+    -webkit-backdrop-filter: blur(20px) saturate(140%);
+    backdrop-filter: blur(20px) saturate(140%);
+    box-shadow: var(--shadow);
+  }
+  .onboard-step {
+    margin: 0 0 8px; color: var(--muted); font-family: var(--mono);
+    font-size: 9px; letter-spacing: .12em; text-transform: uppercase;
+  }
+  .onboard-title { margin: 0 0 10px; font-size: 22px; font-weight: 680; letter-spacing: -.03em; }
+  .onboard-body { margin: 0 0 20px; color: var(--muted); font-size: 13px; line-height: 1.7; }
+  .onboard-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .onboard-dots { display: flex; gap: 6px; }
+  .onboard-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--fill-strong); }
+  .onboard-dot.is-active { background: var(--mint); }
+  .export-preview { display: block; width: 100%; border-radius: 12px; border: 1px solid var(--line); }
+  .export-hint { margin: 10px 0 0; color: var(--muted-2); font-size: 11px; line-height: 1.6; }
+</style>
+
+<script>
+/* [Beta-3.1] 多语言运行时、会话恢复、数据导出导入、首次引导、图像导出与跨模块发送 */
+(() => {
+  'use strict';
+  const app = window.FnLogApp || {};
+  const $ = (selector) => document.querySelector(selector);
+  const readJSON = (key, fallback) => {
+    try {
+      const raw = window.localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch (_) {
+      return fallback;
+    }
+  };
+  const writeJSON = (key, value) => {
+    try {
+      window.localStorage.setItem(key, JSON.stringify(value));
+      return true;
+    } catch (_) {
+      return false;
+    }
+  };
+  const toast = (message) => {
+    if (typeof app.toast === 'function') app.toast(message);
+  };
+
+  /* ================= 多语言 ================= */
+  const LANG_KEY = 'fnzhi.lang';
+  const LANGS = ['zh-CN', 'zh-HK', 'en-US', 'ja-JP'];
+  const INDEX = { 'zh-HK': 0, 'en-US': 1, 'ja-JP': 2 };
+  /* [Beta-3.1] 字典可能以顶层 const 或 window 属性形式存在 */
+  const DICT = (typeof FNLOG_I18N !== 'undefined' && FNLOG_I18N) || window.FNLOG_I18N || {};
+  const ATTRS = ['placeholder', 'aria-label', 'title'];
+  const srcText = new WeakMap();
+  const outText = new WeakMap();
+  const srcAttr = new WeakMap();
+  const outAttr = new WeakMap();
+  const trackedText = [];
+  const trackedAttr = [];
+  let lang = 'zh-CN';
+
+  const translate = (value) => {
+    if (lang === 'zh-CN' || !value) return value;
+    const match = /^(\s*)([\s\S]*?)(\s*)$/.exec(value);
+    if (!match) return value;
+    const entry = DICT[match[2]];
+    const picked = entry && entry[INDEX[lang]];
+    return picked ? match[1] + picked + match[3] : value;
+  };
+
+  const applyTextNode = (node) => {
+    if (!node || node.nodeType !== 3) return;
+    if (outText.get(node) === node.nodeValue) return;
+    if (!srcText.has(node)) {
+      srcText.set(node, node.nodeValue);
+      trackedText.push(node);
+    } else if (srcText.get(node) !== node.nodeValue) {
+      srcText.set(node, node.nodeValue);
+    }
+    const next = translate(node.nodeValue);
+    outText.set(node, next);
+    if (next !== node.nodeValue) node.nodeValue = next;
+  };
+
+  const applyAttrs = (element) => {
+    if (!element || element.nodeType !== 1) return;
+    ATTRS.forEach((name) => {
+      if (!element.hasAttribute(name)) return;
+      const current = element.getAttribute(name);
+      const record = srcAttr.get(element) || {};
+      const last = record[name];
+      if (last && last.out === current) return;
+      const source = last && last.src ? last.src : current;
+      const next = translate(source);
+      if (!srcAttr.has(element)) {
+        srcAttr.set(element, record);
+        trackedAttr.push(element);
+      }
+      record[name] = { src: source, out: next };
+      if (next !== current) element.setAttribute(name, next);
+    });
+  };
+
+  const skip = (node) => {
+    if (node.nodeType === 1) {
+      const tag = node.tagName;
+      return tag === 'SCRIPT' || tag === 'STYLE' || tag === 'NOSCRIPT' || node.hasAttribute('data-no-i18n');
+    }
+    const parent = node.parentNode;
+    if (!parent) return false;
+    const tag = parent.tagName;
+    return tag === 'SCRIPT' || tag === 'STYLE' || tag === 'NOSCRIPT' ||
+      (parent.nodeType === 1 && parent.hasAttribute('data-no-i18n'));
+  };
+
+  const walk = (root) => {
+    if (!root) return;
+    if (root.nodeType === 3) { applyTextNode(root); return; }
+    if (root.nodeType !== 1 && root.nodeType !== 9 && root.nodeType !== 11) return;
+    if (root.nodeType === 1 && !skip(root)) applyAttrs(root);
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
+      acceptNode(node) { return skip(node) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT; }
+    });
+    let node = walker.nextNode();
+    while (node) {
+      if (node.nodeType === 3) applyTextNode(node);
+      else applyAttrs(node);
+      node = walker.nextNode();
+    }
+  };
+
+  const restoreSources = () => {
+    trackedText.forEach((node) => {
+      const source = srcText.get(node);
+      if (source === undefined) return;
+      outText.delete(node);
+      if (node.nodeValue !== source) node.nodeValue = source;
+    });
+    trackedAttr.forEach((element) => {
+      const record = srcAttr.get(element);
+      if (!record) return;
+      Object.keys(record).forEach((name) => {
+        const entry = record[name];
+        if (!entry) return;
+        /* [Beta-3.1] 清空“已写入”标记，避免恢复后被误判为无需重新翻译 */
+        entry.out = null;
+        if (element.getAttribute(name) !== entry.src) element.setAttribute(name, entry.src);
+      });
+    });
+  };
+
+  const syncLangButtons = () => {
+    document.querySelectorAll('#langGroup [data-lang]').forEach((button) => {
+      const active = button.dataset.lang === lang;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-pressed', String(active));
+    });
+  };
+
+  const setLang = (code, persist) => {
+    if (!LANGS.includes(code)) return;
+    lang = code;
+    document.documentElement.lang = code;
+    restoreSources();
+    walk(document.body);
+    syncLangButtons();
+    if (persist) {
+      try { window.localStorage.setItem(LANG_KEY, code); } catch (_) { /* ignore */ }
+    }
+    document.dispatchEvent(new CustomEvent('fnzhi:langchange', { detail: { lang: code } }));
+  };
+
+  const detectLang = () => {
+    const nav = (navigator.language || 'zh-CN').toLowerCase();
+    if (/^zh-(hk|tw|mo)/.test(nav)) return 'zh-HK';
+    if (/^zh/.test(nav)) return 'zh-CN';
+    if (/^ja/.test(nav)) return 'ja-JP';
+    if (/^en/.test(nav)) return 'en-US';
+    return 'zh-CN';
+  };
+
+  const buildLangSwitcher = () => {
+    const sheet = document.querySelector('#themeSheet .theme-sheet');
+    if (!sheet || document.getElementById('langGroup')) return;
+    const section = document.createElement('div');
+    section.className = 'theme-section';
+    section.setAttribute('data-no-i18n', '');
+    const label = document.createElement('p');
+    label.className = 'theme-section-label';
+    label.textContent = '语言 / Language';
+    const group = document.createElement('div');
+    group.className = 'theme-segment';
+    group.id = 'langGroup';
+    group.setAttribute('role', 'group');
+    group.setAttribute('aria-label', '语言');
+    [['zh-CN', '简体中文'], ['zh-HK', '繁體中文'], ['en-US', 'English'], ['ja-JP', '日本語']]
+      .forEach(([code, name]) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'theme-mode-btn';
+        button.dataset.lang = code;
+        button.textContent = name;
+        button.addEventListener('click', () => setLang(code, true));
+        group.appendChild(button);
+      });
+    section.append(label, group);
+    const hint = sheet.querySelector('.theme-hint');
+    if (hint) sheet.insertBefore(section, hint);
+    else sheet.appendChild(section);
+    syncLangButtons();
+  };
+
+  /* ================= 本机数据导出 / 导入 ================= */
+  const collectKeys = () => {
+    const data = {};
+    for (let i = 0; i < window.localStorage.length; i += 1) {
+      const key = window.localStorage.key(i);
+      if (key && /^(fnzhi|mathlab)\./.test(key)) data[key] = window.localStorage.getItem(key);
+    }
+    return data;
+  };
+
+  const exportData = () => {
+    const payload = {
+      app: 'FnLog',
+      version: 'Beta 3.1',
+      exportedAt: new Date().toISOString(),
+      data: collectKeys()
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `fnlog-backup-${Date.now()}.json`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+    toast('本机数据已导出');
+  };
+
+  const importData = (file) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const payload = JSON.parse(String(reader.result || '{}'));
+        const data = payload && payload.data;
+        if (!data || typeof data !== 'object') throw new Error('bad file');
+        Object.keys(data).forEach((key) => {
+          if (/^(fnzhi|mathlab)\./.test(key)) window.localStorage.setItem(key, String(data[key]));
+        });
+        toast('导入成功，正在重新载入');
+        window.setTimeout(() => window.location.reload(), 600);
+      } catch (_) {
+        toast('导入失败：文件格式不正确');
+      }
+    };
+    reader.readAsText(file);
+  };
+
+  const buildDataActions = () => {
+    const sheet = document.querySelector('#themeSheet .theme-sheet');
+    if (!sheet || document.getElementById('dataActions')) return;
+    const section = document.createElement('div');
+    section.className = 'theme-section';
+    const label = document.createElement('p');
+    label.className = 'theme-section-label';
+    label.textContent = '本机数据';
+    const actions = document.createElement('div');
+    actions.className = 'data-actions';
+    actions.id = 'dataActions';
+
+    const exportButton = document.createElement('button');
+    exportButton.type = 'button';
+    exportButton.className = 'ghost-btn';
+    exportButton.textContent = '导出备份';
+    exportButton.addEventListener('click', exportData);
+
+    const importButton = document.createElement('button');
+    importButton.type = 'button';
+    importButton.className = 'ghost-btn';
+    importButton.textContent = '导入备份';
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'application/json,.json';
+    input.hidden = true;
+    input.addEventListener('change', () => {
+      if (input.files && input.files[0]) importData(input.files[0]);
+      input.value = '';
+    });
+    importButton.addEventListener('click', () => input.click());
+
+    actions.append(exportButton, importButton, input);
+    section.append(label, actions);
+    const hint = sheet.querySelector('.theme-hint');
+    if (hint) sheet.insertBefore(section, hint);
+    else sheet.appendChild(section);
+  };
+
+  /* ================= 会话恢复 ================= */
+  const SESSION_KEY = 'fnzhi.session.v1';
+  const SESSION_FIELDS = ['graphExpr', 'baseInput', 'baseFrom', 'rateAmount', 'statsData', 'regX', 'regY'];
+
+  const saveSession = () => {
+    const session = readJSON(SESSION_KEY, {}) || {};
+    const active = document.querySelector('.tab.is-active');
+    if (active) session.tab = active.dataset.tab;
+    SESSION_FIELDS.forEach((id) => {
+      const element = document.getElementById(id);
+      if (element) session[id] = element.value;
+    });
+    writeJSON(SESSION_KEY, session);
+  };
+
+  const restoreSession = () => {
+    const session = readJSON(SESSION_KEY, null);
+    if (!session || typeof session !== 'object') return;
+    SESSION_FIELDS.forEach((id) => {
+      const element = document.getElementById(id);
+      if (!element || session[id] == null || element.value === session[id]) return;
+      element.value = session[id];
+      element.dispatchEvent(new Event('input', { bubbles: true }));
+      element.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    if (session.tab && typeof app.switchTab === 'function') {
+      try { app.switchTab(session.tab); } catch (_) { /* ignore */ }
+    }
+  };
+
+  /* ================= 图像导出 ================= */
+  const exportGraphImage = () => {
+    const canvas = $('#graphCanvas');
+    if (!canvas) { toast('没有可导出的图像'); return; }
+    const out = document.createElement('canvas');
+    out.width = canvas.width;
+    out.height = canvas.height;
+    const context = out.getContext('2d');
+    const background = getComputedStyle(document.documentElement)
+      .getPropertyValue('--canvas-bg').trim() || '#000000';
+    context.fillStyle = background;
+    context.fillRect(0, 0, out.width, out.height);
+    context.drawImage(canvas, 0, 0);
+    const url = out.toDataURL('image/png');
+
+    const backdrop = document.createElement('div');
+    backdrop.className = 'onboard-backdrop';
+    const card = document.createElement('div');
+    card.className = 'onboard-card';
+    const title = document.createElement('h3');
+    title.className = 'onboard-title';
+    title.textContent = '导出图像';
+    const image = document.createElement('img');
+    image.className = 'export-preview';
+    image.src = url;
+    image.alt = '函数图像导出预览';
+    const hint = document.createElement('p');
+    hint.className = 'export-hint';
+    hint.textContent = '手机端可长按图片保存；桌面端点“下载 PNG”。';
+    const actions = document.createElement('div');
+    actions.className = 'onboard-actions';
+    const download = document.createElement('a');
+    download.className = 'primary-btn';
+    download.href = url;
+    download.download = `fnlog-graph-${Date.now()}.png`;
+    download.textContent = '下载 PNG';
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'ghost-btn';
+    close.textContent = '关闭';
+    close.addEventListener('click', () => backdrop.remove());
+    actions.append(download, close);
+    card.append(title, image, hint, actions);
+    backdrop.appendChild(card);
+    backdrop.addEventListener('click', (event) => { if (event.target === backdrop) backdrop.remove(); });
+    document.body.appendChild(backdrop);
+  };
+
+  const buildGraphExport = () => {
+    const foot = document.querySelector('.graph-foot');
+    if (!foot || document.getElementById('graphExport')) return;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.id = 'graphExport';
+    button.className = 'text-btn';
+    button.textContent = '导出图像';
+    button.addEventListener('click', exportGraphImage);
+    foot.appendChild(button);
+  };
+
+  /* ================= 跨模块发送 ================= */
+  const substituteX = (expr, value) =>
+    expr.replace(/[A-Za-z_][A-Za-z0-9_]+|x/g, (token) => (token === 'x' ? `(${value})` : token));
+
+  const sendToGraph = (expr) => {
+    if (!expr) { toast('没有可发送的表达式'); return; }
+    if (!/(^|[^A-Za-z0-9_])x([^A-Za-z0-9_]|$)/.test(expr)) { toast('表达式里需要包含 x'); return; }
+    if (typeof app.switchTab === 'function') app.switchTab('graph');
+    const input = $('#graphExpr');
+    if (!input) return;
+    input.value = expr;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    const plot = $('#plotBtn');
+    if (plot) plot.click();
+    toast('已发送到图像');
+  };
+
+  const sendToNumeric = (expr, start) => {
+    if (!expr) { toast('没有可发送的表达式'); return; }
+    if (typeof app.switchTab === 'function') app.switchTab('equation');
+    const mode = document.querySelector('[data-eq-mode="numeric"]');
+    if (mode) mode.click();
+    const f = $('#newtonF');
+    if (f) { f.value = expr; f.dispatchEvent(new Event('input', { bubbles: true })); }
+    const x0 = $('#newtonX0');
+    if (x0 && start) { x0.value = start; x0.dispatchEvent(new Event('input', { bubbles: true })); }
+    toast('已发送到数值求根');
+  };
+
+  const sendGraphToCalc = () => {
+    const expr = ($('#graphExpr') || {}).value || '';
+    const x0 = ($('#x0Input') || {}).value || '0';
+    if (!expr) { toast('没有可发送的表达式'); return; }
+    if (typeof app.switchTab === 'function') app.switchTab('calc');
+    const input = $('#calcInput');
+    if (!input) return;
+    input.value = substituteX(expr, x0);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    toast('已发送到计算器');
+  };
+
+  const buildSendTo = () => {
+    const calcCard = document.querySelector('#panel-calc .calc-card');
+    if (calcCard && !document.getElementById('calcSendRow')) {
+      const row = document.createElement('div');
+      row.className = 'sendto-row';
+      row.id = 'calcSendRow';
+      const label = document.createElement('span');
+      label.className = 'sendto-label';
+      label.textContent = '发送到';
+      const toGraph = document.createElement('button');
+      toGraph.type = 'button';
+      toGraph.className = 'ghost-btn';
+      toGraph.textContent = '图像';
+      toGraph.addEventListener('click', () => sendToGraph(($('#calcInput') || {}).value || ''));
+      const toSolve = document.createElement('button');
+      toSolve.type = 'button';
+      toSolve.className = 'ghost-btn';
+      toSolve.textContent = '数值求根';
+      toSolve.addEventListener('click', () => {
+        const expr = ($('#calcInput') || {}).value || '';
+        const result = ($('#calcResult') || {}).textContent || '';
+        sendToNumeric(expr, /^-?\d/.test(result.trim()) ? result.trim() : '');
+      });
+      row.append(label, toGraph, toSolve);
+      calcCard.appendChild(row);
+    }
+
+    const graphCard = document.querySelector('#panel-graph .graph-card');
+    if (graphCard && !document.getElementById('graphSendRow')) {
+      const row = document.createElement('div');
+      row.className = 'sendto-row';
+      row.id = 'graphSendRow';
+      const label = document.createElement('span');
+      label.className = 'sendto-label';
+      label.textContent = '发送到';
+      const toCalc = document.createElement('button');
+      toCalc.type = 'button';
+      toCalc.className = 'ghost-btn';
+      toCalc.textContent = '计算器（代入 x₀）';
+      toCalc.addEventListener('click', sendGraphToCalc);
+      row.append(label, toCalc);
+      graphCard.appendChild(row);
+    }
+  };
+
+  /* ================= 首次引导 ================= */
+  const ONBOARD_KEY = 'fnzhi.onboard.v1';
+  const STEPS = [
+    { step: '01 / 03', title: '算', body: '输入表达式，结果随输入出现。历史记录可以搜索、置顶和收藏。' },
+    { step: '02 / 03', title: '画', body: '输入任意 f(x) 得到曲线，导数与切线同时显示，可拖拽和双指缩放。' },
+    { step: '03 / 03', title: '存', body: '所有数据只保存在本机。可在外观设置里导出备份或切换语言。' }
+  ];
+
+  const showOnboarding = () => {
+    let index = 0;
+    const backdrop = document.createElement('div');
+    backdrop.className = 'onboard-backdrop';
+    backdrop.setAttribute('data-no-i18n', '');
+    const card = document.createElement('div');
+    card.className = 'onboard-card';
+    const step = document.createElement('p');
+    step.className = 'onboard-step';
+    const title = document.createElement('h3');
+    title.className = 'onboard-title';
+    const body = document.createElement('p');
+    body.className = 'onboard-body';
+    const actions = document.createElement('div');
+    actions.className = 'onboard-actions';
+    const dots = document.createElement('div');
+    dots.className = 'onboard-dots';
+    STEPS.forEach(() => {
+      const dot = document.createElement('span');
+      dot.className = 'onboard-dot';
+      dots.appendChild(dot);
+    });
+    const buttons = document.createElement('div');
+    buttons.style.display = 'flex';
+    buttons.style.gap = '8px';
+    const skip = document.createElement('button');
+    skip.type = 'button';
+    skip.className = 'ghost-btn';
+    skip.textContent = '跳过';
+    const next = document.createElement('button');
+    next.type = 'button';
+    next.className = 'primary-btn';
+    buttons.append(skip, next);
+
+    const render = () => {
+      const current = STEPS[index];
+      step.textContent = current.step;
+      title.textContent = current.title;
+      body.textContent = current.body;
+      next.textContent = index === STEPS.length - 1 ? '开始使用' : '下一步';
+      Array.from(dots.children).forEach((dot, i) => dot.classList.toggle('is-active', i === index));
+    };
+    const finish = () => {
+      writeJSON(ONBOARD_KEY, { done: true, at: Date.now() });
+      backdrop.remove();
+    };
+    skip.addEventListener('click', finish);
+    next.addEventListener('click', () => {
+      if (index === STEPS.length - 1) { finish(); return; }
+      index += 1;
+      render();
+    });
+    actions.append(dots, buttons);
+    card.append(step, title, body, actions);
+    backdrop.appendChild(card);
+    document.body.appendChild(backdrop);
+    render();
+    next.focus();
+  };
+
+  /* ================= 外观面板焦点约束 ================= */
+  const trapSheetFocus = () => {
+    const sheet = $('#themeSheet');
+    if (!sheet) return;
+    document.addEventListener('keydown', (event) => {
+      if (sheet.hidden || event.key !== 'Tab') return;
+      const focusables = Array.from(sheet.querySelectorAll('button:not([hidden]):not([disabled]), input:not([hidden])'));
+      if (!focusables.length) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    });
+  };
+
+  /* ================= 启动 ================= */
+  const boot = () => {
+    buildLangSwitcher();
+    buildDataActions();
+    buildGraphExport();
+    buildSendTo();
+    trapSheetFocus();
+
+    let saved = null;
+    try { saved = window.localStorage.getItem(LANG_KEY); } catch (_) { saved = null; }
+    const initial = LANGS.includes(saved) ? saved : detectLang();
+    setLang(initial, false);
+
+    const observer = new MutationObserver((records) => {
+      records.forEach((record) => {
+        if (record.type === 'characterData') applyTextNode(record.target);
+        else if (record.type === 'attributes') applyAttrs(record.target);
+        else if (record.type === 'childList') record.addedNodes.forEach((node) => walk(node));
+      });
+    });
+    observer.observe(document.documentElement, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+      attributes: true,
+      attributeFilter: ATTRS
+    });
+
+    restoreSession();
+    document.addEventListener('fnzhi:tabchange', saveSession);
+    SESSION_FIELDS.forEach((id) => {
+      const element = document.getElementById(id);
+      if (element) element.addEventListener('change', saveSession);
+    });
+
+    const onboarded = readJSON(ONBOARD_KEY, null);
+    if (!onboarded || !onboarded.done) window.setTimeout(showOnboarding, 500);
+  };
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();
+</script>
+
 </body>
 </html>
 
