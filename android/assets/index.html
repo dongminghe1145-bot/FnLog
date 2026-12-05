@@ -11607,7 +11607,12 @@ Object.assign(FNLOG_I18N, {
   '例如 sin(x)、kx+b、|x|': ['例如 sin(x)、kx+b、|x|', 'e.g. sin(x), kx+b, |x|', '例: sin(x)、kx+b、|x|'],
   '请输入函数表达式': ['請輸入函數表達式', 'Enter a function expression', '関数の式を入力してください'],
   '输入…': ['輸入…', 'Enter…', '入力…'],
-  '表达式有误': ['表達式有誤', 'Invalid expression', '式が正しくありません']
+  '表达式有误': ['表達式有誤', 'Invalid expression', '式が正しくありません'],
+  '数值': ['數值', 'Values', '数値'],
+  '函数': ['函數', 'Functions', '関数'],
+  '运算': ['運算', 'Operators', '演算'],
+  '示例': ['示例', 'Examples', '例'],
+  '数字与运算符': ['數字與運算符', 'Digits and operators', '数字と演算子']
 });
 </script>
 
@@ -12421,8 +12426,8 @@ Object.assign(FNLOG_I18N, {
   }
   .fn-dialog-backdrop.is-open { opacity: 1; }
   .fn-dialog {
-    width: min(700px, 94vw);
-    max-height: 88dvh;
+    width: min(760px, 96vw);
+    max-height: 90dvh;
     overflow: auto;
     padding: 22px;
     border: 1px solid var(--glass-border);
@@ -12461,10 +12466,11 @@ Object.assign(FNLOG_I18N, {
     font-size: 10px;
     letter-spacing: .06em;
   }
+  .fn-body { display: grid; grid-template-columns: 1fr; gap: 14px; }
   .fn-draft {
     width: 100%;
-    height: 46px;
-    padding: 0 12px;
+    min-height: 82px;
+    padding: 10px 12px;
     border: 1px solid var(--line-strong);
     border-radius: 10px;
     outline: 0;
@@ -12472,27 +12478,58 @@ Object.assign(FNLOG_I18N, {
     background: var(--field-bg);
     font-family: var(--mono);
     font-size: 16px;
+    line-height: 1.6;
+    resize: vertical;
   }
   .fn-draft:focus { border-color: var(--mint); box-shadow: 0 0 0 3px var(--mint-soft); }
   .fn-dialog-hint { margin: 8px 0 0; color: var(--muted-2); font-size: 10px; line-height: 1.6; }
-  .fn-keys {
-    display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 8px;
-    margin: 16px 0 18px;
+  .fn-tabs {
+    display: flex;
+    gap: 6px;
+    margin: 14px 0 10px;
+    overflow-x: auto;
+    scrollbar-width: none;
   }
+  .fn-tabs::-webkit-scrollbar { display: none; }
+  .fn-tab {
+    height: 32px;
+    padding: 0 13px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    color: var(--muted);
+    background: var(--fill);
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .fn-tab:hover { color: var(--ink); }
+  .fn-tab.is-active { color: var(--on-accent); background: var(--mint); border-color: var(--mint); }
+  .fn-items { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .fn-item {
+    height: 42px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    color: var(--ink);
+    background: var(--fill-faint);
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+  .fn-item:hover { color: var(--mint); border-color: var(--mint-line); background: var(--mint-faint); }
+  .fn-keypad { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
   .fn-key {
-    height: 46px;
+    height: 48px;
     border: 1px solid var(--line);
     border-radius: 10px;
     color: var(--ink);
     background: var(--fill);
-    font-size: 13px;
+    font-size: 15px;
     font-weight: 550;
   }
   .fn-key:hover { color: var(--mint); border-color: var(--mint-line); background: var(--mint-faint); }
   .fn-key:active { transform: translateY(1px); }
-  .fn-dialog-actions { display: flex; justify-content: flex-end; gap: 10px; }
+  .fn-dialog-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+  @media (min-width: 720px) {
+    .fn-body { grid-template-columns: minmax(0, 1fr) 320px; align-items: start; }
+  }
   body.fn-dialog-open { overflow: hidden; }
   @media (max-width: 640px) {
     .fn-keys { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -12516,14 +12553,49 @@ Object.assign(FNLOG_I18N, {
   const visibility = document.getElementById('curveVisibility');
   if (!area || !chips || !exprInput || !plotButton) return;
 
-  const KEYS = [
-    ['sin', 'sin()', -1], ['cos', 'cos()', -1], ['tan', 'tan()', -1],
-    ['ln', 'ln()', -1], ['log', 'log()', -1], ['√', '√()', -1],
-    ['x²', 'x^2', 0], ['x^', 'x^', 0], ['|x|', '|x|', 0],
-    ['π', 'π', 0], ['e', 'e', 0], ['abs', 'abs()', -1],
-    ['+', '+', 0], ['−', '−', 0], ['×', '×', 0],
-    ['÷', '÷', 0], ['(', '(', 0], [')', ')', 0],
-    ['x', 'x', 0], ['k', 'k', 0], ['b', 'b', 0]
+  /* 分类菜单与数字键盘：参考几何画板的“新建函数”面板 */
+  const CATEGORIES = [
+    {
+      id: 'value', label: '数值',
+      items: [
+        ['π', 'π'], ['e', 'e'], ['0.5', '0.5'],
+        ['2', '2'], ['3', '3'], ['10', '10']
+      ]
+    },
+    {
+      id: 'function', label: '函数',
+      items: [
+        ['sin', 'sin()', -1], ['cos', 'cos()', -1], ['tan', 'tan()', -1],
+        ['asin', 'asin()', -1], ['acos', 'acos()', -1], ['atan', 'atan()', -1],
+        ['ln', 'ln()', -1], ['log', 'log()', -1], ['√', '√()', -1],
+        ['abs', 'abs()', -1], ['exp', 'exp()', -1], ['cbrt', 'cbrt()', -1]
+      ]
+    },
+    {
+      id: 'operator', label: '运算',
+      items: [
+        ['+', '+'], ['−', '−'], ['×', '×'],
+        ['÷', '÷'], ['^', '^'], ['|x|', '|x|'],
+        ['(', '('], [')', ')'], ['x', 'x'],
+        ['k', 'k'], ['b', 'b'], ['%', '%']
+      ]
+    },
+    {
+      id: 'example', label: '示例',
+      items: [
+        ['sin(x)', 'sin(x)'], ['cos(x)', 'cos(x)'], ['kx+b', 'kx+b'],
+        ['|x|', '|x|'], ['x^2', 'x^2'], ['e^x', 'e^x'],
+        ['ln(x)', 'ln(x)'], ['sin(x)/x', 'sin(x)/x'], ['cos(2x)', 'cos(2x)'],
+        ['tan(x)', 'tan(x)'], ['√|x|', 'sqrt(|x|)'], ['1/x', '1/x']
+      ]
+    }
+  ];
+
+  const KEYPAD = [
+    ['7', '7'], ['8', '8'], ['9', '9'], ['+', '+'], ['^', '^'],
+    ['4', '4'], ['5', '5'], ['6', '6'], ['−', '−'], ['(', '('],
+    ['1', '1'], ['2', '2'], ['3', '3'], ['×', '×'], [')', ')'],
+    ['0', '0'], ['.', '.'], ['x', 'x'], ['÷', '÷'], ['←', '←']
   ];
 
   let cards = null;
@@ -12561,10 +12633,18 @@ Object.assign(FNLOG_I18N, {
           <h3 id="fnDialogTitle">函数输入</h3>
           <button type="button" class="fn-dialog-close" id="fnDialogClose" aria-label="关闭">×</button>
         </div>
-        <label class="fn-dialog-label" for="fnDraft">f(x) =</label>
-        <input class="fn-draft" id="fnDraft" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="例如 sin(x)、kx+b、|x|">
-        <p class="fn-dialog-hint">支持 sin、cos、ln、√、|x|，以及参数 k / b</p>
-        <div class="fn-keys" id="fnKeys" role="group" aria-label="快速输入"></div>
+        <div class="fn-body">
+          <div class="fn-left">
+            <label class="fn-dialog-label" for="fnDraft">f(x) =</label>
+            <textarea class="fn-draft" id="fnDraft" rows="2" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="例如 sin(x)、kx+b、|x|"></textarea>
+            <p class="fn-dialog-hint">支持 sin、cos、ln、√、|x|，以及参数 k / b</p>
+            <div class="fn-tabs" id="fnTabs" role="tablist" aria-label="快速输入分类"></div>
+            <div class="fn-items" id="fnItems" role="group" aria-label="快速输入"></div>
+          </div>
+          <div class="fn-right">
+            <div class="fn-keypad" id="fnKeypad" role="group" aria-label="数字与运算符"></div>
+          </div>
+        </div>
         <div class="fn-dialog-actions">
           <button type="button" class="ghost-btn" id="fnCancel">取消</button>
           <button type="button" class="primary-btn" id="fnConfirm">完成并绘制</button>
@@ -12574,15 +12654,49 @@ Object.assign(FNLOG_I18N, {
 
     draft = dialog.querySelector('#fnDraft');
     title = dialog.querySelector('#fnDialogTitle');
-    const keys = dialog.querySelector('#fnKeys');
-    KEYS.forEach(([text, insert, offset]) => {
+    const tabsHost = dialog.querySelector('#fnTabs');
+    const itemsHost = dialog.querySelector('#fnItems');
+    const keypadHost = dialog.querySelector('#fnKeypad');
+
+    CATEGORIES.forEach((category) => {
+      const tab = document.createElement('button');
+      tab.type = 'button';
+      tab.className = 'fn-tab';
+      tab.dataset.cat = category.id;
+      tab.setAttribute('role', 'tab');
+      tab.textContent = category.label;
+      tab.addEventListener('click', () => selectCategory(category.id));
+      tabsHost.appendChild(tab);
+    });
+
+    KEYPAD.forEach(([text, insert]) => {
       const key = document.createElement('button');
       key.type = 'button';
       key.className = 'fn-key';
       key.textContent = text;
-      key.addEventListener('click', () => insertAtCaret(insert, offset));
-      keys.appendChild(key);
+      if (text === '←') key.addEventListener('click', backspace);
+      else key.addEventListener('click', () => insertAtCaret(insert, 0));
+      keypadHost.appendChild(key);
     });
+
+    function selectCategory(id) {
+      const category = CATEGORIES.find((item) => item.id === id) || CATEGORIES[0];
+      Array.from(tabsHost.children).forEach((tab) => {
+        const active = tab.dataset.cat === category.id;
+        tab.classList.toggle('is-active', active);
+        tab.setAttribute('aria-selected', String(active));
+      });
+      itemsHost.textContent = '';
+      category.items.forEach(([text, insert, offset]) => {
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.className = 'fn-item';
+        item.textContent = text;
+        item.addEventListener('click', () => insertAtCaret(insert, offset || 0));
+        itemsHost.appendChild(item);
+      });
+    }
+    selectCategory('function');
 
     dialog.querySelector('#fnDialogClose').addEventListener('click', closeDialog);
     dialog.querySelector('#fnCancel').addEventListener('click', closeDialog);
@@ -12591,7 +12705,7 @@ Object.assign(FNLOG_I18N, {
       if (event.target === dialog) closeDialog();
     });
     dialog.addEventListener('keydown', (event) => {
-      if (event.key === 'Enter') { event.preventDefault(); confirmDialog(); }
+      if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); confirmDialog(); }
       else if (event.key === 'Escape') { event.preventDefault(); closeDialog(); }
     });
 
@@ -12698,6 +12812,21 @@ Object.assign(FNLOG_I18N, {
     if (removeButton) removeButton.click();
   }
 
+  function backspace() {
+    if (!draft) return;
+    const start = draft.selectionStart == null ? draft.value.length : draft.selectionStart;
+    const end = draft.selectionEnd == null ? draft.value.length : draft.selectionEnd;
+    if (start === end) {
+      if (start === 0) return;
+      draft.value = draft.value.slice(0, start - 1) + draft.value.slice(start);
+      draft.setSelectionRange(start - 1, start - 1);
+    } else {
+      draft.value = draft.value.slice(0, start) + draft.value.slice(end);
+      draft.setSelectionRange(start, start);
+    }
+    draft.focus();
+  }
+
   function insertAtCaret(text, offset) {
     if (!draft) return;
     const start = draft.selectionStart == null ? draft.value.length : draft.selectionStart;
@@ -12740,7 +12869,7 @@ Object.assign(FNLOG_I18N, {
   }
 
   function confirmDialog() {
-    const value = draft.value.trim();
+    const value = draft.value.replace(/\s+/g, ' ').trim();
     if (!value) {
       toast('请输入函数表达式');
       draft.focus();
