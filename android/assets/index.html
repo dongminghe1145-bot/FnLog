@@ -7261,7 +7261,15 @@
       setOverlay,
       clearOverlay: () => setOverlay(null),
       addCurve,
-      getActiveExpression: () => (activeCurve() ? activeCurve().expr : '')
+      getActiveExpression: () => (activeCurve() ? activeCurve().expr : ''),
+      /* [Beta-3.1] 供平板函数卡片读取曲线列表 */
+      listCurves: () => state.curves.map((curve, index) => ({
+        index,
+        expr: curve.expr || '',
+        visible: !!curve.visible,
+        error: curve.error || '',
+        active: index === state.activeCurveIndex
+      }))
     };
   }
 
@@ -9296,6 +9304,7 @@
 
   calcApp = initCalculator();
   graphApp = initGraph();
+  window.FnLogGraph = graphApp; /* [Beta-3.1] 平板函数卡片使用 */
   initConverters();
   initEquations();
   handApp = initHandwriting();
@@ -11582,7 +11591,20 @@ Object.assign(FNLOG_I18N, {
   '收藏': ['收藏', 'Favourite', 'お気に入り'],
   '取消收藏': ['取消收藏', 'Unfavourite', 'お気に入り解除'],
   '计算记录已清空（保留置顶）': ['計算記錄已清空（保留置頂）', 'History cleared (pinned items kept)', '計算履歴を消去しました（ピン留めは保持）'],
-  '没有可清空的记录': ['沒有可清空的記錄', 'Nothing to clear', '消去できる記録がありません']
+  '没有可清空的记录': ['沒有可清空的記錄', 'Nothing to clear', '消去できる記録がありません'],
+  '函数卡片': ['函數卡片', 'Function cards', '関数カード'],
+  '添加函数': ['新增函數', 'Add function', '関数を追加'],
+  '函数输入': ['函數輸入', 'Function input', '関数の入力'],
+  '编辑 ${name}': ['編輯 ${name}', 'Edit ${name}', '${name} を編集'],
+  '删除 ${name}': ['刪除 ${name}', 'Delete ${name}', '${name} を削除'],
+  '隐藏曲线': ['隱藏曲線', 'Hide curve', '曲線を隠す'],
+  '显示曲线': ['顯示曲線', 'Show curve', '曲線を表示'],
+  '取消': ['取消', 'Cancel', 'キャンセル'],
+  '完成并绘制': ['完成並繪製', 'Done and plot', '完了して描画'],
+  '快速输入': ['快速輸入', 'Quick input', 'クイック入力'],
+  '支持 sin、cos、ln、√、|x|，以及参数 k / b': ['支援 sin、cos、ln、√、|x|，以及參數 k / b', 'Supports sin, cos, ln, √, |x|, and the parameters k / b', 'sin、cos、ln、√、|x|、パラメータ k / b に対応'],
+  '例如 sin(x)、kx+b、|x|': ['例如 sin(x)、kx+b、|x|', 'e.g. sin(x), kx+b, |x|', '例: sin(x)、kx+b、|x|'],
+  '请输入函数表达式': ['請輸入函數表達式', 'Enter a function expression', '関数の式を入力してください']
 });
 </script>
 
@@ -12270,6 +12292,462 @@ Object.assign(FNLOG_I18N, {
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
+})();
+</script>
+
+
+<style>
+  /* [Beta-3.1] 平板函数输入：卡片 + 大网格快速输入弹窗 */
+  .fn-cards { display: none; }
+  html.tablet-fn-ready .fn-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 10px;
+    margin: 0 0 14px;
+  }
+  html.tablet-fn-ready .function-bar,
+  html.tablet-fn-ready .curve-bar,
+  html.tablet-fn-ready .preset-row,
+  html.tablet-fn-ready .curve-toggle-list { display: none; }
+
+  .fn-card {
+    display: flex;
+    align-items: stretch;
+    min-height: 76px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: var(--panel-2);
+  }
+  .fn-card.is-active { border-color: var(--mint); box-shadow: inset 0 0 0 1px var(--mint); }
+  .fn-card.is-off { opacity: .55; }
+  .fn-card-main {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    padding: 12px;
+    color: var(--ink);
+    text-align: left;
+  }
+  .fn-card-label {
+    color: var(--muted-2);
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: .04em;
+  }
+  .fn-card-expr {
+    overflow: hidden;
+    color: var(--ink);
+    font-size: 15px;
+    font-weight: 600;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .fn-card-tools { display: flex; flex-direction: column; border-left: 1px solid var(--line); }
+  .fn-card-tool {
+    flex: 1 1 0;
+    width: 34px;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1;
+  }
+  .fn-card-tool:hover { color: var(--ink); background: var(--fill); }
+  .fn-card-tool.is-on { color: var(--mint); }
+  .fn-card-tool.is-danger:hover { color: var(--red); }
+  .fn-card-add {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-height: 76px;
+    border: 1px dashed var(--line-strong);
+    border-radius: var(--radius-sm);
+    color: var(--muted);
+    background: transparent;
+    font-size: 11px;
+  }
+  .fn-card-add:hover { color: var(--ink); border-color: var(--mint-line); background: var(--mint-faint); }
+  .fn-add-plus { font-size: 20px; line-height: 1; }
+
+  .fn-dialog-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 150;
+    display: grid;
+    place-items: center;
+    padding: 20px;
+    background: rgba(0, 0, 0, .45);
+    opacity: 0;
+    transition: opacity .18s ease;
+  }
+  .fn-dialog-backdrop.is-open { opacity: 1; }
+  .fn-dialog {
+    width: min(700px, 94vw);
+    max-height: 88dvh;
+    overflow: auto;
+    padding: 22px;
+    border: 1px solid var(--glass-border);
+    border-radius: 20px;
+    color: var(--ink);
+    background: var(--glass);
+    box-shadow: var(--shadow);
+    -webkit-backdrop-filter: blur(20px) saturate(140%);
+    backdrop-filter: blur(20px) saturate(140%);
+    transform: translateY(10px) scale(.98);
+    transition: transform .2s cubic-bezier(.22, 1, .36, 1);
+  }
+  .fn-dialog-backdrop.is-open .fn-dialog { transform: none; }
+  .fn-dialog-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .fn-dialog-head h3 { margin: 0; font-size: 18px; font-weight: 650; letter-spacing: -.02em; }
+  .fn-dialog-close {
+    width: 30px;
+    height: 30px;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    color: var(--muted);
+    font-size: 17px;
+    line-height: 1;
+  }
+  .fn-dialog-label {
+    display: block;
+    margin-bottom: 6px;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: .06em;
+  }
+  .fn-draft {
+    width: 100%;
+    height: 46px;
+    padding: 0 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    outline: 0;
+    color: var(--ink);
+    background: var(--field-bg);
+    font-family: var(--mono);
+    font-size: 16px;
+  }
+  .fn-draft:focus { border-color: var(--mint); box-shadow: 0 0 0 3px var(--mint-soft); }
+  .fn-dialog-hint { margin: 8px 0 0; color: var(--muted-2); font-size: 10px; line-height: 1.6; }
+  .fn-keys {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 8px;
+    margin: 16px 0 18px;
+  }
+  .fn-key {
+    height: 46px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    color: var(--ink);
+    background: var(--fill);
+    font-size: 13px;
+    font-weight: 550;
+  }
+  .fn-key:hover { color: var(--mint); border-color: var(--mint-line); background: var(--mint-faint); }
+  .fn-key:active { transform: translateY(1px); }
+  .fn-dialog-actions { display: flex; justify-content: flex-end; gap: 10px; }
+  body.fn-dialog-open { overflow: hidden; }
+  @media (max-width: 640px) {
+    .fn-keys { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .fn-dialog, .fn-dialog-backdrop { transition: none; }
+  }
+</style>
+
+<script>
+/* [Beta-3.1] 平板函数输入：卡片式函数列表 + 大网格快速输入弹窗 */
+(() => {
+  'use strict';
+  const root = document.documentElement;
+  const area = document.getElementById('functionArea');
+  const chips = document.getElementById('curveChips');
+  const exprInput = document.getElementById('graphExpr');
+  const plotButton = document.getElementById('plotBtn');
+  const addButton = document.getElementById('addCurveBtn');
+  const removeButton = document.getElementById('removeCurveBtn');
+  const visibility = document.getElementById('curveVisibility');
+  if (!area || !chips || !exprInput || !plotButton) return;
+
+  const KEYS = [
+    ['sin', 'sin()', -1], ['cos', 'cos()', -1], ['tan', 'tan()', -1],
+    ['ln', 'ln()', -1], ['log', 'log()', -1], ['√', '√()', -1],
+    ['x²', 'x^2', 0], ['x^', 'x^', 0], ['|x|', '|x|', 0],
+    ['π', 'π', 0], ['e', 'e', 0], ['abs', 'abs()', -1],
+    ['+', '+', 0], ['−', '−', 0], ['×', '×', 0],
+    ['÷', '÷', 0], ['(', '(', 0], [')', ')', 0],
+    ['x', 'x', 0], ['k', 'k', 0], ['b', 'b', 0]
+  ];
+
+  let cards = null;
+  let dialog = null;
+  let draft = null;
+  let title = null;
+  let built = false;
+  let mode = 'edit';
+  let targetIndex = 0;
+
+  const graph = () => window.FnLogGraph || null;
+  const toast = (message) => {
+    if (window.FnLogApp && typeof window.FnLogApp.toast === 'function') window.FnLogApp.toast(message);
+  };
+  const label = (index) => `f${'₁₂₃'[index] || index + 1}(x)`;
+
+  function build() {
+    if (built) return;
+    built = true;
+
+    cards = document.createElement('div');
+    cards.className = 'fn-cards';
+    cards.id = 'fnCards';
+    cards.setAttribute('role', 'list');
+    cards.setAttribute('aria-label', '函数卡片');
+    area.insertBefore(cards, area.firstChild);
+
+    dialog = document.createElement('div');
+    dialog.className = 'fn-dialog-backdrop';
+    dialog.id = 'fnDialog';
+    dialog.hidden = true;
+    dialog.innerHTML = `
+      <div class="fn-dialog" role="dialog" aria-modal="true" aria-labelledby="fnDialogTitle">
+        <div class="fn-dialog-head">
+          <h3 id="fnDialogTitle">函数输入</h3>
+          <button type="button" class="fn-dialog-close" id="fnDialogClose" aria-label="关闭">×</button>
+        </div>
+        <label class="fn-dialog-label" for="fnDraft">f(x) =</label>
+        <input class="fn-draft" id="fnDraft" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="例如 sin(x)、kx+b、|x|">
+        <p class="fn-dialog-hint">支持 sin、cos、ln、√、|x|，以及参数 k / b</p>
+        <div class="fn-keys" id="fnKeys" role="group" aria-label="快速输入"></div>
+        <div class="fn-dialog-actions">
+          <button type="button" class="ghost-btn" id="fnCancel">取消</button>
+          <button type="button" class="primary-btn" id="fnConfirm">完成并绘制</button>
+        </div>
+      </div>`;
+    document.body.appendChild(dialog);
+
+    draft = dialog.querySelector('#fnDraft');
+    title = dialog.querySelector('#fnDialogTitle');
+    const keys = dialog.querySelector('#fnKeys');
+    KEYS.forEach(([text, insert, offset]) => {
+      const key = document.createElement('button');
+      key.type = 'button';
+      key.className = 'fn-key';
+      key.textContent = text;
+      key.addEventListener('click', () => insertAtCaret(insert, offset));
+      keys.appendChild(key);
+    });
+
+    dialog.querySelector('#fnDialogClose').addEventListener('click', closeDialog);
+    dialog.querySelector('#fnCancel').addEventListener('click', closeDialog);
+    dialog.querySelector('#fnConfirm').addEventListener('click', confirmDialog);
+    dialog.addEventListener('click', (event) => {
+      if (event.target === dialog) closeDialog();
+    });
+    dialog.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') { event.preventDefault(); confirmDialog(); }
+      else if (event.key === 'Escape') { event.preventDefault(); closeDialog(); }
+    });
+
+    new MutationObserver(renderCards).observe(chips, {
+      childList: true, subtree: true, attributes: true
+    });
+    if (visibility) {
+      new MutationObserver(renderCards).observe(visibility, {
+        childList: true, subtree: true, attributes: true
+      });
+    }
+    exprInput.addEventListener('input', renderCards);
+    document.addEventListener('fnzhi:tabchange', (event) => {
+      if (event.detail && event.detail.tab === 'graph') renderCards();
+    });
+  }
+
+  function renderCards() {
+    if (!cards) return;
+    const list = graph() && typeof graph().listCurves === 'function' ? graph().listCurves() : [];
+    cards.textContent = '';
+
+    list.forEach((curve) => {
+      const card = document.createElement('div');
+      card.className = 'fn-card' + (curve.active ? ' is-active' : '') + (curve.visible ? '' : ' is-off');
+      card.setAttribute('role', 'listitem');
+
+      const main = document.createElement('button');
+      main.type = 'button';
+      main.className = 'fn-card-main';
+      main.setAttribute('aria-label', `编辑 ${label(curve.index)}`);
+      const name = document.createElement('span');
+      name.className = 'fn-card-label';
+      name.textContent = label(curve.index);
+      const expr = document.createElement('span');
+      expr.className = 'fn-card-expr';
+      expr.textContent = curve.error ? '—' : (curve.expr || '—');
+      main.append(name, expr);
+      main.addEventListener('click', () => openDialog('edit', curve.index));
+
+      const tools = document.createElement('div');
+      tools.className = 'fn-card-tools';
+
+      const eye = document.createElement('button');
+      eye.type = 'button';
+      eye.className = 'fn-card-tool' + (curve.visible ? ' is-on' : '');
+      eye.textContent = curve.visible ? '◉' : '○';
+      eye.setAttribute('aria-label', curve.visible ? '隐藏曲线' : '显示曲线');
+      eye.addEventListener('click', (event) => {
+        event.stopPropagation();
+        toggleVisible(curve.index);
+      });
+
+      const edit = document.createElement('button');
+      edit.type = 'button';
+      edit.className = 'fn-card-tool';
+      edit.textContent = '✎';
+      edit.setAttribute('aria-label', `编辑 ${label(curve.index)}`);
+      edit.addEventListener('click', (event) => {
+        event.stopPropagation();
+        openDialog('edit', curve.index);
+      });
+
+      tools.append(eye, edit);
+
+      if (list.length > 1) {
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'fn-card-tool is-danger';
+        del.textContent = '×';
+        del.setAttribute('aria-label', `删除 ${label(curve.index)}`);
+        del.addEventListener('click', (event) => {
+          event.stopPropagation();
+          removeCurveAt(curve.index);
+        });
+        tools.appendChild(del);
+      }
+
+      card.append(main, tools);
+      cards.appendChild(card);
+    });
+
+    if (list.length < 3) {
+      const add = document.createElement('button');
+      add.type = 'button';
+      add.className = 'fn-card-add';
+      add.innerHTML = '<span class="fn-add-plus">＋</span><span class="fn-add-text">添加函数</span>';
+      add.addEventListener('click', () => openDialog('add', list.length));
+      cards.appendChild(add);
+    }
+  }
+
+  function activate(index) {
+    const chip = chips.children[index];
+    if (chip) chip.click();
+  }
+
+  function toggleVisible(index) {
+    const row = visibility && visibility.children[index];
+    const check = row && row.querySelector('input[type="checkbox"]');
+    if (check) check.click();
+  }
+
+  function removeCurveAt(index) {
+    if (chips.children.length <= 1) return;
+    activate(index);
+    if (removeButton) removeButton.click();
+  }
+
+  function insertAtCaret(text, offset) {
+    if (!draft) return;
+    const start = draft.selectionStart == null ? draft.value.length : draft.selectionStart;
+    const end = draft.selectionEnd == null ? draft.value.length : draft.selectionEnd;
+    draft.value = draft.value.slice(0, start) + text + draft.value.slice(end);
+    const position = start + (offset < 0 ? Math.max(0, text.length + offset) : text.length);
+    draft.setSelectionRange(position, position);
+    draft.focus();
+  }
+
+  function openDialog(nextMode, index) {
+    build();
+    mode = nextMode;
+    targetIndex = index;
+    if (nextMode === 'edit') {
+      activate(index);
+      title.textContent = `编辑 ${label(index)}`;
+      draft.value = (graph() && typeof graph().getActiveExpression === 'function')
+        ? graph().getActiveExpression()
+        : exprInput.value;
+    } else {
+      title.textContent = '添加函数';
+      draft.value = '';
+    }
+    dialog.hidden = false;
+    document.body.classList.add('fn-dialog-open');
+    requestAnimationFrame(() => {
+      dialog.classList.add('is-open');
+      draft.focus();
+      draft.setSelectionRange(draft.value.length, draft.value.length);
+    });
+  }
+
+  function closeDialog() {
+    if (!dialog) return;
+    dialog.classList.remove('is-open');
+    document.body.classList.remove('fn-dialog-open');
+    window.setTimeout(() => { if (dialog) dialog.hidden = true; }, 180);
+    renderCards();
+  }
+
+  function confirmDialog() {
+    const value = draft.value.trim();
+    if (!value) {
+      toast('请输入函数表达式');
+      draft.focus();
+      return;
+    }
+    if (mode === 'add') {
+      if (chips.children.length >= 3) { toast('最多同时绘制 3 条曲线'); return; }
+      if (addButton) addButton.click();
+      activate(chips.children.length - 1);
+    } else {
+      activate(targetIndex);
+    }
+    exprInput.value = value;
+    exprInput.dispatchEvent(new Event('input', { bubbles: true }));
+    plotButton.click();
+    closeDialog();
+  }
+
+  function applyScope() {
+    const device = root.dataset.device || '';
+    if (device.indexOf('tablet') === 0) {
+      build();
+      root.classList.add('tablet-fn-ready');
+      renderCards();
+    } else {
+      root.classList.remove('tablet-fn-ready');
+      if (dialog && !dialog.hidden) closeDialog();
+    }
+  }
+
+  applyScope();
+  let resizeTimer = 0;
+  window.addEventListener('resize', () => {
+    window.clearTimeout(resizeTimer);
+    resizeTimer = window.setTimeout(applyScope, 200);
+  });
+  document.addEventListener('fnzhi:tabchange', (event) => {
+    if (event.detail && event.detail.tab === 'graph') applyScope();
+  });
 })();
 </script>
 
