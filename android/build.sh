@@ -10,7 +10,7 @@ DX="${DX:-$(command -v dalvik-exchange)}"
 
 KEYSTORE="${KEYSTORE:-$ROOT/keystore/release.jks}"
 KEY_ALIAS="${KEY_ALIAS:-mathlab}"
-OUTPUT_NAME="${OUTPUT_NAME:-FnLog-v3.0.0-beta.2-android-universal.apk}"
+OUTPUT_NAME="${OUTPUT_NAME:-FnLog-Beta-3.1-android-universal.apk}"
 
 : "${STORE_PASS:?Set STORE_PASS in the environment}"
 : "${KEY_PASS:?Set KEY_PASS in the environment}"

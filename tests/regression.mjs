@@ -63,6 +63,74 @@ assert.ok(minuteExpression);
 const restoreMinute = new Function('saved','clamp', 'return ({'+minuteExpression[0]+'}).m');
 assert.equal(restoreMinute({countdownInputs:{m:0}}, (x,a,b)=>Math.min(b,Math.max(a,x))), 0);
 assert.equal(restoreMinute({}, (x,a,b)=>Math.min(b,Math.max(a,x))), 5);
+// [Beta-3.1] 汇率请求：原生代发路径 + Promise.any 回退
+const fxFactory = new Function('window', 'fetch', 'AbortController', `
+  ${section('    /* [Beta-3.1] 首个成功结果', '    async function refreshRates()')}
+  return { firstResolved, requestRatesViaNative, requestRateEndpoint, requestRatePayload };
+`);
+const makeWindow = (nativeImpl) => ({
+  setTimeout: () => 0,
+  clearTimeout: () => {},
+  FnLogAndroid: { fetchRates: nativeImpl }
+});
+const disabledFetch = () => Promise.reject(new Error('fetch disabled in this test'));
+
+{
+  const win = makeWindow((url, id) => {
+    win.__fnlogRateCallbacks[id](true, JSON.stringify({ rates: { CNY: 7.1, USD: 1 } }));
+  });
+  const api = fxFactory(win, disabledFetch, undefined);
+  const payload = await api.requestRateEndpoint('https://open.er-api.com/v6/latest/CNY');
+  assert.equal(payload.rates.CNY, 7.1);
+}
+
+{
+  const win = makeWindow((url, id) => {
+    win.__fnlogRateCallbacks[id](false, 'HTTP 500');
+  });
+  const api = fxFactory(win, disabledFetch, undefined);
+  await assert.rejects(() => api.requestRateEndpoint('https://api.exchangerate-api.com/v4/latest/USD'));
+}
+
+{
+  const win = makeWindow((url, id) => {
+    win.__fnlogRateCallbacks[id](true, JSON.stringify({ rates: 'not-an-object' }));
+  });
+  const api = fxFactory(win, disabledFetch, undefined);
+  await assert.rejects(
+    () => api.requestRateEndpoint('https://open.er-api.com/v6/latest/CNY'),
+    /接口返回格式异常/
+  );
+}
+
+{
+  const win = makeWindow((url, id) => {
+    win.__fnlogRateCallbacks[id](true, JSON.stringify({ rates: { CNY: 7.1, USD: 1 } }));
+  });
+  const api = fxFactory(win, disabledFetch, undefined);
+  const savedAny = Promise.any;
+  delete Promise.any;
+  try {
+    assert.equal(await api.firstResolved([Promise.reject(new Error('a')), Promise.resolve('b')]), 'b');
+    await assert.rejects(() => api.firstResolved([Promise.reject(new Error('a')), Promise.reject(new Error('b'))]));
+    const payload = await api.requestRatePayload();
+    assert.equal(payload.rates.USD, 1);
+  } finally {
+    Promise.any = savedAny;
+  }
+}
+
+// [Beta-3.1] 版本号与 Android 安全配置
+assert.ok(source.includes('VERSION / Beta 3.1'), 'header version tag should be Beta 3.1');
+assert.ok(!/3\.0 Beta 2/.test(source), 'old version string should be gone');
+const java = readFileSync(new URL('../android/src/com/mathlab/functionworkshop/MainActivity.java', import.meta.url), 'utf8');
+assert.ok(java.includes('setAllowUniversalAccessFromFileURLs(false)'), 'WebView universal file access must stay off');
+assert.ok(java.includes('public void fetchRates('), 'native rate bridge must exist');
+assert.ok(java.includes('api.exchangerate-api.com') && java.includes('open.er-api.com'), 'rate host allowlist must exist');
+const manifest = readFileSync(new URL('../android/AndroidManifest.xml', import.meta.url), 'utf8');
+assert.ok(manifest.includes('android:versionCode="13"'), 'versionCode should be 13');
+assert.ok(manifest.includes('android:versionName="Beta 3.1"'), 'versionName should be Beta 3.1');
+
 for (const block of source.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi)) {
   new Function(block[1]);
 }

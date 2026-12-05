@@ -5,7 +5,7 @@
 >
 > **请前往 [Releases](https://github.com/dongminghe1145-bot/FnLog/releases) 页面，在对应版本的 “Assets” 中下载：**
 >
-> ### [`FnLog-v3.0.0-beta.2-android-universal.apk`](https://github.com/dongminghe1145-bot/FnLog/releases)
+> ### [`FnLog-Beta-3.1-android-universal.apk`](https://github.com/dongminghe1145-bot/FnLog/releases)
 >
 > **不要点击 “Code → Download ZIP”**，那是源代码，不能直接安装。
 >
@@ -13,13 +13,13 @@
 
 | 我想…… | 去哪里 |
 |---|---|
-| 安装 Android 测试版 | **Releases → Assets → `FnLog-v3.0.0-beta.2-android-universal.apk`** |
+| 安装 Android 测试版 | **Releases → Assets → `FnLog-Beta-3.1-android-universal.apk`** |
 | 查看/编译源码 | **Code → Download ZIP** 或 `git clone` |
 | 反馈问题 | **Issues** |
 
 一个离线优先、单文件网页 + Android WebView 壳的数学工作台。
 
-**状态：v3.0 Beta 2（Beta）**  
+**状态：Beta 3.1（Beta）**  
 应用名：函数志FnLog  
 包名：`com.mathlab.functionworkshop`
 
@@ -74,12 +74,29 @@ cd android && ./build.sh
 - 建议在 GitHub Actions 中使用 Secrets，或只在本地构建签名 APK。
 - 正式 keystore 丢失后，后续版本无法覆盖升级；请单独离线备份。
 
+## Beta 3.1 更新内容
+
+新增与改进：
+
+- 版本号统一为 **Beta 3.1**（`versionCode` 13）。
+- 主页面加载失败时显示提示与“重试”，不再静默黑屏。
+- 统计页出错时不再显示容易误解的空状态提示。
+
+安全与兼容：
+
+- 关闭 WebView 的 `file://` 通用跨域访问（`setAllowUniversalAccessFromFileURLs(false)`）。
+- Android 端汇率请求改由原生壳代发，并只允许两个公开汇率域名。
+- 汇率请求不再依赖 `Promise.any`，兼容旧版 WebView。
+
 ## 网络与隐私
 
 - 汇率：`api.exchangerate-api.com` 与 `open.er-api.com` 两个公开接口，无 API Key、无账号、无请求签名。
+- 只有用户点击“更新参考汇率”才会发起请求；应用不会后台自动联网。
+- 请求时汇率接口会看到设备 IP，但不会收到任何计算内容、历史或变量。
 - 其余计算、绘图、手写、计时、统计均在本地运行。
 - 数据只保存在设备浏览器的 `localStorage`，不会上传。
 - 页面无第三方统计、无外部字体或脚本依赖。
+- Android 端汇率请求由原生壳代发，且仅允许上述两个域名。
 
 ## 已知边界
 
