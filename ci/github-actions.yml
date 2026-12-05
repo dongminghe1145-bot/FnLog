@@ -1,0 +1,36 @@
+# GitHub Actions 定义（暂存）
+#
+# GitHub 要求 OAuth 令牌具备 workflow 权限才能写入 .github/workflows/。
+# 当前发布令牌没有该权限，因此先放在 ci/ 下；
+# 需要启用时，在 GitHub 网页端把本文件移动到 .github/workflows/ci.yml 即可。
+
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      # 纯 Node 回归：数值、Web 与 Android 资源一致性、汇率回退、版本与安全断言
+      - name: Regression tests
+        run: node tests/regression.mjs
+
+      - name: Install Playwright
+        run: npm install --no-save playwright && npx playwright install --with-deps chromium
+
+      # 浏览器冒烟：七个 Tab、布局、版本号、汇率原生路径、Beta 3.1 新功能
+      - name: Browser smoke tests
+        run: node tests/smoke.mjs
+
+      # 手写识别率评估（不回归即可）
+      - name: Handwriting evaluation
+        run: node tests/handwriting.mjs
