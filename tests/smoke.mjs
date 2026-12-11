@@ -108,6 +108,23 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 1000
   // [Beta-3.1] 图像导出入口
   if (!(await page.$('#graphExport'))) throw new Error('graph export button missing');
 
+  // [Beta-3.2] 函数小功能
+  const toolCount = await page.$$eval('.fn-tool-btn', (els) => els.length);
+  if (toolCount !== 3) throw new Error(`function tools missing: ${toolCount}`);
+  await page.click('#fnTable');
+  await page.waitForTimeout(250);
+  const tableRows = await page.$$eval('#fnTable tr', (els) => els.length);
+  if (tableRows < 2) throw new Error(`value table empty: ${tableRows}`);
+  await page.click('#fnTableDone');
+  await page.waitForTimeout(200);
+  await page.click('#markerToggle');
+  await page.click('#aspectToggle');
+  const markerPressed = await page.getAttribute('#markerToggle', 'aria-pressed');
+  const aspectPressed = await page.getAttribute('#aspectToggle', 'aria-pressed');
+  if (markerPressed !== 'true' || aspectPressed !== 'true') throw new Error('marker/aspect toggles failed');
+  await page.click('#markerToggle');
+  await page.click('#aspectToggle');
+
   // [Beta-3.1] 会话恢复：重新载入后仍停留在上次的面板
   await page.click('[data-tab="stats"]');
   await page.waitForTimeout(200);

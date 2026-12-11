@@ -3418,6 +3418,8 @@
               </div>
               <div class="graph-toolbar" aria-label="图像缩放">
                 <button type="button" class="tool-btn" id="clearOverlay" title="清除散点与根标记" aria-label="清除散点与根标记" hidden>×</button>
+                <button type="button" class="tool-btn" id="markerToggle" title="零点与交点" aria-label="零点与交点" aria-pressed="false">⌖</button>
+                <button type="button" class="tool-btn" id="aspectToggle" title="等比例坐标" aria-label="等比例坐标" aria-pressed="false">1:1</button>
                 <button type="button" class="tool-btn" data-graph-action="zoom-in" title="放大" aria-label="放大">+</button>
                 <button type="button" class="tool-btn" data-graph-action="zoom-out" title="缩小" aria-label="缩小">−</button>
                 <button type="button" class="tool-btn" data-graph-action="fit-y" title="纵轴适配" aria-label="纵轴适配">
@@ -5483,6 +5485,10 @@
       curves: [],
       activeCurveIndex: 0,
       overlay: null,
+      // [Beta-3.2] 零点/交点标记与等比例坐标
+      showMarkers: false,
+      equalAspect: false,
+      markers: [],
       // [TEMPLATE 2.1] 参数曲线模式
       artTemplate: null,
       templateProgress: 1,
@@ -5842,6 +5848,8 @@
     // [PLOT 2.0] 三曲线管理
     // =========================================================
     function curveLabel(index) {
+      const curve = state.curves[index];
+      if (curve && curve.name) return curve.name;
       return ['f₁', 'f₂', 'f₃'][index] || `f${index + 1}`;
     }
 
@@ -6002,6 +6010,7 @@
       const samples = ['cos(x)', 'x^2 / 4'];
       state.curves.push({
         expr: samples[index - 1] || 'x',
+        name: '',
         color: CURVE_COLORS[index],
         visible: true,
         ast: null,
@@ -6300,13 +6309,24 @@
       scheduleDraw();
     }
 
+    function setEqualAspect(on) {
+      state.equalAspect = !!on;
+      if (state.equalAspect) state.sy = state.sx;
+      scheduleDraw();
+    }
+
+    function setMarkers(on) {
+      state.showMarkers = !!on;
+      scheduleDraw();
+    }
+
     function zoomAt(px, py, factor) {
       if (!state.initialized) resetView();
       if (!Number.isFinite(factor) || factor <= 0) return;
       const worldX = fromScreenX(px);
       const worldY = fromScreenY(py);
       const nextSx = clamp(state.sx * factor, 1e-6, 1e9);
-      const nextSy = clamp(state.sy * factor, 1e-6, 1e9);
+      const nextSy = state.equalAspect ? nextSx : clamp(state.sy * factor, 1e-6, 1e9);
       state.sx = nextSx;
       state.sy = nextSy;
       state.cx = worldX - (px - state.w / 2) / state.sx;
@@ -6671,6 +6691,105 @@
       } else scheduleDraw();
     }
 
+    function computeMarkers() {
+      state.markers = [];
+      const bounds = getBounds();
+      const x0 = bounds.left;
+      const x1 = bounds.right;
+      const N = 180;
+      const curves = state.curves.filter((curve) => curve.visible && curve.ast);
+      const zeros = [];
+      curves.forEach((curve) => {
+        let prevX = null;
+        let prevY = null;
+        for (let i = 0; i <= N; i += 1) {
+          const x = x0 + ((x1 - x0) * i) / N;
+          const y = safeEvaluate(curve.ast, x);
+          if (Number.isFinite(y)) {
+            if (Math.abs(y) < 1e-9) zeros.push({ x, color: curve.color });
+            if (prevX !== null && Number.isFinite(prevY) && prevY * y < 0) {
+              let a = prevX;
+              let b = x;
+              let ya = prevY;
+              for (let k = 0; k < 40; k += 1) {
+                const mid = (a + b) / 2;
+                const ym = safeEvaluate(curve.ast, mid);
+                if (!Number.isFinite(ym)) break;
+                if (ya * ym <= 0) b = mid;
+                else { a = mid; ya = ym; }
+              }
+              zeros.push({ x: (a + b) / 2, color: curve.color });
+            }
+          }
+          prevX = x; prevY = y;
+        }
+      });
+      const unique = [];
+      zeros.forEach((point) => {
+        if (!unique.some((other) => Math.abs(other.x - point.x) < 1e-4)) unique.push(point);
+      });
+      unique.forEach((point) => {
+        state.markers.push({ x: point.x, y: 0, label: formatNumber(point.x, 4), color: point.color });
+      });
+
+      for (let i = 0; i < curves.length; i += 1) {
+        for (let j = i + 1; j < curves.length; j += 1) {
+          const A = curves[i];
+          const B = curves[j];
+          let prevX = null;
+          let prevD = null;
+          for (let k = 0; k <= N; k += 1) {
+            const x = x0 + ((x1 - x0) * k) / N;
+            const d = safeEvaluate(A.ast, x) - safeEvaluate(B.ast, x);
+            if (prevX !== null && Number.isFinite(prevD) && Number.isFinite(d) && prevD * d < 0) {
+              let lo = prevX;
+              let hi = x;
+              let dlo = prevD;
+              for (let m = 0; m < 40; m += 1) {
+                const mid = (lo + hi) / 2;
+                const dm = safeEvaluate(A.ast, mid) - safeEvaluate(B.ast, mid);
+                if (!Number.isFinite(dm)) break;
+                if (dlo * dm <= 0) hi = mid;
+                else { lo = mid; dlo = dm; }
+              }
+              const root = (lo + hi) / 2;
+              const y = safeEvaluate(A.ast, root);
+              if (Number.isFinite(y)) {
+                state.markers.push({ x: root, y, label: formatNumber(root, 4), cross: true });
+              }
+            }
+            prevX = x; prevD = d;
+          }
+        }
+      }
+    }
+
+    function drawMarkers() {
+      if (!state.showMarkers || !state.markers.length) return;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, state.w, state.h);
+      ctx.clip();
+      state.markers.forEach((marker) => {
+        const px = toScreenX(marker.x);
+        const py = toScreenY(marker.y);
+        if (px < -30 || px > state.w + 30 || py < -30 || py > state.h + 30) return;
+        ctx.beginPath();
+        ctx.arc(px, py, 3.6, 0, Math.PI * 2);
+        ctx.fillStyle = marker.cross ? COLORS.tangent : (marker.color || COLORS.f);
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = COLORS.pointStroke;
+        ctx.stroke();
+        ctx.fillStyle = COLORS.tick;
+        ctx.font = '9px ui-monospace, SFMono-Regular, Menlo, monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+        ctx.fillText(marker.label, px, py - 6);
+      });
+      ctx.restore();
+    }
+
     function drawOverlay() {
       const overlay = state.overlay;
       if (!overlay) return;
@@ -6778,6 +6897,10 @@
           });
         }
         drawOverlay();
+        if (state.showMarkers) {
+          computeMarkers();
+          drawMarkers();
+        }
         if (activeVisible && state.showDeriv) {
           traceCurve((x) => derivativeAt(x), {
             color: COLORS.derivative,
@@ -7170,6 +7293,23 @@
       });
     });
 
+    const markerToggle = $('#markerToggle');
+    const aspectToggle = $('#aspectToggle');
+    if (markerToggle) {
+      markerToggle.addEventListener('click', () => {
+        setMarkers(!state.showMarkers);
+        markerToggle.classList.toggle('is-active', state.showMarkers);
+        markerToggle.setAttribute('aria-pressed', String(state.showMarkers));
+      });
+    }
+    if (aspectToggle) {
+      aspectToggle.addEventListener('click', () => {
+        setEqualAspect(!state.equalAspect);
+        aspectToggle.classList.toggle('is-active', state.equalAspect);
+        aspectToggle.setAttribute('aria-pressed', String(state.equalAspect));
+      });
+    }
+
     $$('.graph-toolbar [data-graph-action]').forEach((button) => {
       button.addEventListener('click', () => {
         const action = button.dataset.graphAction;
@@ -7267,10 +7407,39 @@
       clearOverlay: () => setOverlay(null),
       addCurve,
       getActiveExpression: () => (activeCurve() ? activeCurve().expr : ''),
+      /* [Beta-3.2] 曲线名称、颜色与取值表 */
+      setCurveName: (index, name) => {
+        const curve = state.curves[index];
+        if (!curve) return;
+        curve.name = String(name || '').trim().slice(0, 12);
+        renderCurveControls();
+        scheduleDraw();
+      },
+      setCurveColor: (index, color) => {
+        const curve = state.curves[index];
+        if (!curve) return;
+        if (!/^#[0-9a-fA-F]{6}$/.test(String(color))) return;
+        curve.color = color;
+        renderCurveControls();
+        scheduleDraw();
+      },
+      evaluateCurve: (index, x) => {
+        const curve = state.curves[index];
+        if (!curve || !curve.ast) return null;
+        try {
+          const y = evaluateAst(curve.ast, Number(x));
+          return Number.isFinite(y) ? y : null;
+        } catch (_) {
+          return null;
+        }
+      },
+      setEqualAspect,
+      setMarkers,
       /* [Beta-3.1] 供平板函数卡片读取曲线列表 */
       listCurves: () => state.curves.map((curve, index) => ({
         index,
         expr: curve.expr || '',
+        name: curve.name || '',
         visible: !!curve.visible,
         color: curve.color || '',
         error: curve.error || '',
@@ -11644,7 +11813,19 @@ Object.assign(FNLOG_I18N, {
   '绝对值符号没有闭合': ['絕對值符號沒有閉合', 'Unclosed absolute value bar', '絶対値の記号が閉じていません'],
   '函数缺少参数': ['函數缺少參數', 'Function is missing an argument', '関数の引数がありません'],
   '撤销': ['復原', 'Undo', '元に戻す'],
-  '已删除 ${name}': ['已刪除 ${name}', 'Deleted ${name}', '${name} を削除しました']
+  '已删除 ${name}': ['已刪除 ${name}', 'Deleted ${name}', '${name} を削除しました'],
+  '全显': ['全顯', 'Show all', 'すべて表示'],
+  '全隐': ['全隱', 'Hide all', 'すべて非表示'],
+  '取值表': ['取值表', 'Value table', '値の表'],
+  '名称': ['名稱', 'Name', '名前'],
+  '曲线颜色': ['曲線顏色', 'Curve color', '曲線の色'],
+  '可选，例如 速度': ['可選，例如 速度', 'Optional, e.g. speed', '任意。例：速度'],
+  '当前曲线没有表达式': ['目前曲線沒有表達式', 'This curve has no expression', 'この曲線には式がありません'],
+  'x 值（逗号或空格分隔）': ['x 值（逗號或空格分隔）', 'x values (comma or space separated)', 'x の値（カンマまたは空白区切り）'],
+  '复制': ['複製', 'Copy', 'コピー'],
+  '复制 ${name}': ['複製 ${name}', 'Copy ${name}', '${name} をコピー'],
+  '零点与交点': ['零點與交點', 'Zeros and intersections', '零点と交点'],
+  '等比例坐标': ['等比例座標', 'Equal aspect', '等倍座標']
 });
 </script>
 
@@ -12477,6 +12658,61 @@ Object.assign(FNLOG_I18N, {
     font-size: 12px;
   }
   .fn-undo-btn:hover { background: var(--amber-soft); }
+  .fn-list-tools { display: flex; gap: 6px; margin: 0 0 8px; }
+  .fn-tool-btn {
+    height: 28px;
+    padding: 0 11px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    color: var(--muted);
+    background: var(--fill);
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  .fn-tool-btn:hover { color: var(--ink); border-color: var(--line-strong); }
+  .fn-meta-row { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+  .fn-meta-row .fn-dialog-label { margin: 0; flex: 0 0 auto; }
+  .fn-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 36px;
+    padding: 0 10px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    color: var(--ink);
+    background: var(--field-bg);
+    font-size: 13px;
+  }
+  .fn-color-row { display: flex; gap: 9px; margin-top: 10px; }
+  .fn-swatch {
+    width: 26px;
+    height: 26px;
+    border: 2px solid transparent;
+    border-radius: 50%;
+  }
+  .fn-swatch.is-active { border-color: var(--ink); box-shadow: 0 0 0 2px var(--panel); }
+  .fn-table-input { height: 40px; min-height: 40px; }
+  .fn-table-wrap {
+    max-height: 46dvh;
+    margin-top: 12px;
+    overflow: auto;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+  }
+  .fn-table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 12px; }
+  .fn-table th, .fn-table td {
+    padding: 7px 9px;
+    border-bottom: 1px solid var(--line);
+    text-align: right;
+    white-space: nowrap;
+  }
+  .fn-table th:first-child, .fn-table td:first-child { text-align: left; color: var(--muted); }
+  .fn-table th { position: sticky; top: 0; color: var(--muted); background: var(--panel); font-weight: 500; }
+  .graph-toolbar .tool-btn.is-active {
+    color: var(--mint);
+    border-color: var(--mint-line);
+    background: var(--mint-faint);
+  }
 
   .fn-dialog-backdrop {
     position: fixed;
@@ -12672,6 +12908,10 @@ Object.assign(FNLOG_I18N, {
   let mode = 'edit';
   let targetIndex = 0;
   let lastRemoved = null;
+  let nameInput = null;
+  let colorsHost = null;
+  let selectedColor = '';
+  let tableDialog = null;
 
   const graph = () => window.FnLogGraph || null;
   const toast = (message) => {
@@ -12688,7 +12928,19 @@ Object.assign(FNLOG_I18N, {
     cards.id = 'fnCards';
     cards.setAttribute('role', 'list');
     cards.setAttribute('aria-label', '函数卡片');
-    area.insertBefore(cards, area.firstChild);
+
+    const listTools = document.createElement('div');
+    listTools.className = 'fn-list-tools';
+    listTools.innerHTML = `
+      <button type="button" class="fn-tool-btn" id="fnShowAll">全显</button>
+      <button type="button" class="fn-tool-btn" id="fnHideAll">全隐</button>
+      <button type="button" class="fn-tool-btn" id="fnTable">取值表</button>`;
+    area.insertBefore(listTools, area.firstChild);
+    area.insertBefore(cards, listTools.nextSibling);
+
+    listTools.querySelector('#fnShowAll').addEventListener('click', () => setAllVisible(true));
+    listTools.querySelector('#fnHideAll').addEventListener('click', () => setAllVisible(false));
+    listTools.querySelector('#fnTable').addEventListener('click', openTableDialog);
 
     dialog = document.createElement('div');
     dialog.className = 'fn-dialog-backdrop';
@@ -12704,6 +12956,11 @@ Object.assign(FNLOG_I18N, {
           <div class="fn-left">
             <label class="fn-dialog-label" for="fnDraft">f(x) =</label>
             <textarea class="fn-draft" id="fnDraft" rows="2" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="例如 sin(x)、kx+b、|x|"></textarea>
+            <div class="fn-meta-row">
+              <label class="fn-dialog-label" for="fnName">名称</label>
+              <input class="fn-name" id="fnName" type="text" maxlength="12" placeholder="可选，例如 速度">
+            </div>
+            <div class="fn-color-row" id="fnColors" role="group" aria-label="曲线颜色"></div>
             <p class="fn-dialog-hint">支持 sin、cos、ln、√、|x|，以及参数 k / b</p>
             <div class="fn-tabs" id="fnTabs" role="tablist" aria-label="快速输入分类"></div>
             <div class="fn-items" id="fnItems" role="group" aria-label="快速输入"></div>
@@ -12721,6 +12978,23 @@ Object.assign(FNLOG_I18N, {
 
     draft = dialog.querySelector('#fnDraft');
     title = dialog.querySelector('#fnDialogTitle');
+    nameInput = dialog.querySelector('#fnName');
+    colorsHost = dialog.querySelector('#fnColors');
+    ['#0a84ff', '#30d158', '#ff9f0a', '#bf5af2', '#ff375f'].forEach((color) => {
+      const swatch = document.createElement('button');
+      swatch.type = 'button';
+      swatch.className = 'fn-swatch';
+      swatch.style.background = color;
+      swatch.dataset.color = color;
+      swatch.setAttribute('aria-label', color);
+      swatch.addEventListener('click', () => {
+        selectedColor = color;
+        Array.from(colorsHost.children).forEach((node) => {
+          node.classList.toggle('is-active', node.dataset.color === color);
+        });
+      });
+      colorsHost.appendChild(swatch);
+    });
     const tabsHost = dialog.querySelector('#fnTabs');
     const itemsHost = dialog.querySelector('#fnItems');
     const keypadHost = dialog.querySelector('#fnKeypad');
@@ -12788,6 +13062,36 @@ Object.assign(FNLOG_I18N, {
     document.addEventListener('fnzhi:tabchange', (event) => {
       if (event.detail && event.detail.tab === 'graph') renderCards();
     });
+
+    tableDialog = document.createElement('div');
+    tableDialog.className = 'fn-dialog-backdrop';
+    tableDialog.id = 'fnTableDialog';
+    tableDialog.hidden = true;
+    tableDialog.innerHTML = `
+      <div class="fn-dialog" role="dialog" aria-modal="true" aria-labelledby="fnTableTitle">
+        <div class="fn-dialog-head">
+          <h3 id="fnTableTitle">取值表</h3>
+          <button type="button" class="fn-dialog-close" id="fnTableClose" aria-label="关闭">×</button>
+        </div>
+        <label class="fn-dialog-label" for="fnTableX">x 值（逗号或空格分隔）</label>
+        <input class="fn-draft fn-table-input" id="fnTableX" type="text" value="-2, -1, 0, 1, 2">
+        <div class="fn-table-wrap"><table class="fn-table" id="fnTable"></table></div>
+        <div class="fn-dialog-actions">
+          <button type="button" class="ghost-btn" id="fnTableCopy">复制</button>
+          <button type="button" class="primary-btn" id="fnTableDone">关闭</button>
+        </div>
+      </div>`;
+    document.body.appendChild(tableDialog);
+    tableDialog.querySelector('#fnTableX').addEventListener('input', renderTable);
+    tableDialog.querySelector('#fnTableCopy').addEventListener('click', copyTable);
+    tableDialog.querySelector('#fnTableDone').addEventListener('click', closeTableDialog);
+    tableDialog.querySelector('#fnTableClose').addEventListener('click', closeTableDialog);
+    tableDialog.addEventListener('click', (event) => {
+      if (event.target === tableDialog) closeTableDialog();
+    });
+    tableDialog.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') { event.preventDefault(); closeTableDialog(); }
+    });
   }
 
   function renderCards() {
@@ -12815,7 +13119,7 @@ Object.assign(FNLOG_I18N, {
       main.setAttribute('aria-label', `编辑 ${label(curve.index)}`);
       const name = document.createElement('span');
       name.className = 'fn-card-label';
-      name.textContent = `${label(curve.index)} =`;
+      name.textContent = `${curve.name || label(curve.index)} =`;
       const expr = document.createElement('span');
       expr.className = 'fn-card-expr';
       if (curve.error) {
@@ -12830,9 +13134,19 @@ Object.assign(FNLOG_I18N, {
       const tools = document.createElement('div');
       tools.className = 'fn-card-tools';
 
+      const copy = document.createElement('button');
+      copy.type = 'button';
+      copy.className = 'fn-card-tool';
+      copy.dataset.action = 'copy';
+      copy.textContent = '⧉';
+      copy.setAttribute('aria-label', `复制 ${label(curve.index)}`);
+      copy.addEventListener('click', () => duplicateCurve(curve.index));
+      tools.appendChild(copy);
+
       const edit = document.createElement('button');
       edit.type = 'button';
       edit.className = 'fn-card-tool';
+      edit.dataset.action = 'edit';
       edit.textContent = '✎';
       edit.setAttribute('aria-label', `编辑 ${label(curve.index)}`);
       edit.addEventListener('click', () => openDialog('edit', curve.index));
@@ -12842,6 +13156,7 @@ Object.assign(FNLOG_I18N, {
         const del = document.createElement('button');
         del.type = 'button';
         del.className = 'fn-card-tool is-danger';
+        del.dataset.action = 'delete';
         del.textContent = '×';
         del.setAttribute('aria-label', `删除 ${label(curve.index)}`);
         del.addEventListener('click', () => removeCurveAt(curve.index));
@@ -12910,6 +13225,103 @@ Object.assign(FNLOG_I18N, {
     renderCards();
   }
 
+  function openTableDialog() {
+    build();
+    if (!tableDialog) return;
+    tableDialog.hidden = false;
+    document.body.classList.add('fn-dialog-open');
+    requestAnimationFrame(() => {
+      tableDialog.classList.add('is-open');
+      const input = tableDialog.querySelector('#fnTableX');
+      if (input) input.focus();
+    });
+    renderTable();
+  }
+
+  function closeTableDialog() {
+    if (!tableDialog) return;
+    tableDialog.classList.remove('is-open');
+    document.body.classList.remove('fn-dialog-open');
+    window.setTimeout(() => { if (tableDialog) tableDialog.hidden = true; }, 180);
+  }
+
+  function parseTableX() {
+    const input = tableDialog && tableDialog.querySelector('#fnTableX');
+    return (input ? input.value : '')
+      .split(/[\s,，;；]+/)
+      .map((part) => Number(part))
+      .filter((value) => Number.isFinite(value))
+      .slice(0, 20);
+  }
+
+  function renderTable() {
+    if (!tableDialog) return;
+    const table = tableDialog.querySelector('#fnTable');
+    if (!table) return;
+    const xs = parseTableX();
+    const curves = (graph() && typeof graph().listCurves === 'function') ? graph().listCurves() : [];
+    table.textContent = '';
+    const head = document.createElement('tr');
+    const first = document.createElement('th');
+    first.textContent = 'x';
+    head.appendChild(first);
+    curves.forEach((curve) => {
+      const th = document.createElement('th');
+      th.textContent = curve.name || label(curve.index);
+      head.appendChild(th);
+    });
+    table.appendChild(head);
+    xs.forEach((x) => {
+      const row = document.createElement('tr');
+      const cell = document.createElement('td');
+      cell.textContent = String(x);
+      row.appendChild(cell);
+      curves.forEach((curve) => {
+        const value = (graph() && typeof graph().evaluateCurve === 'function')
+          ? graph().evaluateCurve(curve.index, x)
+          : null;
+        const td = document.createElement('td');
+        td.textContent = value === null ? '—' : String(Number(value.toFixed(6)));
+        row.appendChild(td);
+      });
+      table.appendChild(row);
+    });
+  }
+
+  function copyTable() {
+    if (!tableDialog) return;
+    const table = tableDialog.querySelector('#fnTable');
+    const text = Array.from(table.querySelectorAll('tr'))
+      .map((row) => Array.from(row.children).map((cell) => cell.textContent).join('\t'))
+      .join('\n');
+    if (window.FnLogApp && typeof window.FnLogApp.copyText === 'function') {
+      window.FnLogApp.copyText(text);
+    }
+  }
+
+  function setAllVisible(nextVisible) {
+    const rows = visibility ? Array.from(visibility.children) : [];
+    rows.forEach((row) => {
+      const check = row.querySelector('input[type="checkbox"]');
+      if (check && check.checked !== nextVisible) check.click();
+    });
+    renderCards();
+  }
+
+  function duplicateCurve(index) {
+    if (chips.children.length >= 3) { toast('最多同时绘制 3 条曲线'); return; }
+    const list = (graph() && typeof graph().listCurves === 'function') ? graph().listCurves() : [];
+    const source = list.find((curve) => curve.index === index);
+    if (!source || !source.expr) { toast('当前曲线没有表达式'); return; }
+    if (addButton) addButton.click();
+    const target = chips.children.length - 1;
+    activate(target);
+    exprInput.value = source.expr;
+    exprInput.dispatchEvent(new Event('input', { bubbles: true }));
+    plotButton.click();
+    renderCards();
+  }
+
   function undoRemove() {
     if (!lastRemoved) return;
     const expr = lastRemoved.expr;
@@ -12962,6 +13374,15 @@ Object.assign(FNLOG_I18N, {
       title.textContent = '添加函数';
       draft.value = '';
     }
+    const curves = (graph() && typeof graph().listCurves === 'function') ? graph().listCurves() : [];
+    const current = curves.find((curve) => curve.index === index);
+    if (nameInput) nameInput.value = (current && current.name) || '';
+    selectedColor = (current && current.color) || '#0a84ff';
+    if (colorsHost) {
+      Array.from(colorsHost.children).forEach((node) => {
+        node.classList.toggle('is-active', node.dataset.color === selectedColor);
+      });
+    }
     dialog.hidden = false;
     document.body.classList.add('fn-dialog-open');
     requestAnimationFrame(() => {
@@ -13010,16 +13431,22 @@ Object.assign(FNLOG_I18N, {
       draft.focus();
       return;
     }
+    let appliedIndex = targetIndex;
     if (mode === 'add') {
       if (chips.children.length >= 3) { toast('最多同时绘制 3 条曲线'); return; }
       if (addButton) addButton.click();
-      activate(chips.children.length - 1);
+      appliedIndex = chips.children.length - 1;
+      activate(appliedIndex);
     } else {
       activate(targetIndex);
     }
     exprInput.value = value;
     exprInput.dispatchEvent(new Event('input', { bubbles: true }));
     plotButton.click();
+    if (graph()) {
+      if (typeof graph().setCurveName === 'function') graph().setCurveName(appliedIndex, nameInput ? nameInput.value : '');
+      if (typeof graph().setCurveColor === 'function') graph().setCurveColor(appliedIndex, selectedColor);
+    }
     closeDialog();
   }
 
