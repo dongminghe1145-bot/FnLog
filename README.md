@@ -5,7 +5,7 @@
 >
 > **请前往 [Releases](https://github.com/dongminghe1145-bot/FnLog/releases) 页面，在对应版本的 “Assets” 中下载：**
 >
-> ### [`FnLog-Beta-3.1-android-universal.apk`](https://github.com/dongminghe1145-bot/FnLog/releases)
+> ### [`FnLog-Beta-3.2-android-universal.apk`](https://github.com/dongminghe1145-bot/FnLog/releases)
 >
 > **不要点击 “Code → Download ZIP”**，那是源代码，不能直接安装。
 >
@@ -13,13 +13,13 @@
 
 | 我想…… | 去哪里 |
 |---|---|
-| 安装 Android 测试版 | **Releases → Assets → `FnLog-Beta-3.1-android-universal.apk`** |
+| 安装 Android 测试版 | **Releases → Assets → `FnLog-Beta-3.2-android-universal.apk`** |
 | 查看/编译源码 | **Code → Download ZIP** 或 `git clone` |
 | 反馈问题 | **Issues** |
 
 一个离线优先、单文件网页 + Android WebView 壳的数学工作台。
 
-**状态：Beta 3.1（Beta）**  
+**状态：Beta 3.2（Beta）**  
 应用名：函数志FnLog  
 包名：`com.mathlab.functionworkshop`
 
@@ -73,6 +73,14 @@ cd android && ./build.sh
 - 不要把 `.jks`、`.keystore`、密码、`.env` 提交到 Git。
 - 建议在 GitHub Actions 中使用 Secrets，或只在本地构建签名 APK。
 - 正式 keystore 丢失后，后续版本无法覆盖升级；请单独离线备份。
+
+## Beta 3.2
+
+- **手写板改为深灰色**：底色 `#2c2c2e`、笔迹浅色，辅助线与提示文字同步调整，长时间书写不刺眼。
+- **函数输入校验**：确认前检查括号是否闭合、绝对值竖线是否成对、函数是否缺少参数、表达式是否以运算符结尾，避免生成无效曲线。
+- **删除可撤销**：删除曲线后 20 秒内，函数列表底部会出现「已删除 f(x) … 撤销」提示，可一键恢复。
+- **键盘补充**：数字键盘新增 `|x|`、`π`、`e` 三个高频键。
+- **手写记忆**：`x` 与 `×` 同时出现在候选时，记住上一次手动纠正的选择并优先排序。
 
 ## Beta 3.1 更新内容
 

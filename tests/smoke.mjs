@@ -61,7 +61,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 1000
   if (scrollWidth > innerWidth) throw new Error(`horizontal overflow ${scrollWidth} > ${innerWidth}`);
 
   const version = await page.textContent('.version-tag');
-  if (!version.includes('Beta 3.1')) throw new Error(`unexpected version tag: ${version}`);
+  if (!version.includes('Beta 3.2')) throw new Error(`unexpected version tag: ${version}`);
 
   await page.click('[data-tab="convert"]');
   await page.click('#convertTabRate');
