@@ -6397,6 +6397,7 @@
         state.sy = state.h / (high - low);
       }
       state.sy = clamp(state.sy, 1e-8, 1e9);
+      if (state.equalAspect) state.sx = state.sy;
       scheduleDraw();
     }
 
@@ -6718,7 +6719,11 @@
                 if (ya * ym <= 0) b = mid;
                 else { a = mid; ya = ym; }
               }
-              zeros.push({ x: (a + b) / 2, color: curve.color });
+              const root = (a + b) / 2;
+              const yRoot = safeEvaluate(curve.ast, root);
+              if (Number.isFinite(yRoot) && Math.abs(yRoot) < 1e-4) {
+                zeros.push({ x: root, color: curve.color });
+              }
             }
           }
           prevX = x; prevY = y;
@@ -6754,7 +6759,8 @@
               }
               const root = (lo + hi) / 2;
               const y = safeEvaluate(A.ast, root);
-              if (Number.isFinite(y)) {
+              const diff = safeEvaluate(A.ast, root) - safeEvaluate(B.ast, root);
+              if (Number.isFinite(y) && Math.abs(diff) < 1e-4) {
                 state.markers.push({ x: root, y, label: formatNumber(root, 4), cross: true });
               }
             }
@@ -6770,6 +6776,7 @@
       ctx.beginPath();
       ctx.rect(0, 0, state.w, state.h);
       ctx.clip();
+      const showLabels = state.markers.length <= 14;
       state.markers.forEach((marker) => {
         const px = toScreenX(marker.x);
         const py = toScreenY(marker.y);
@@ -6781,11 +6788,13 @@
         ctx.lineWidth = 1.5;
         ctx.strokeStyle = COLORS.pointStroke;
         ctx.stroke();
-        ctx.fillStyle = COLORS.tick;
-        ctx.font = '9px ui-monospace, SFMono-Regular, Menlo, monospace';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'bottom';
-        ctx.fillText(marker.label, px, py - 6);
+        if (showLabels) {
+          ctx.fillStyle = COLORS.tick;
+          ctx.font = '9px ui-monospace, SFMono-Regular, Menlo, monospace';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'bottom';
+          ctx.fillText(marker.label, px, py - 6);
+        }
       });
       ctx.restore();
     }
@@ -7435,6 +7444,17 @@
       },
       setEqualAspect,
       setMarkers,
+      setCurveVisible: (index, visible) => {
+        const curve = state.curves[index];
+        if (!curve || curve.visible === !!visible) return;
+        curve.visible = !!visible;
+        renderCurveControls();
+        scheduleDraw();
+      },
+      getMarkers: () => state.markers.map((marker) => ({
+        x: marker.x, y: marker.y, label: marker.label, cross: !!marker.cross
+      })),
+      getView: () => ({ sx: state.sx, sy: state.sy, equalAspect: state.equalAspect }),
       /* [Beta-3.1] 供平板函数卡片读取曲线列表 */
       listCurves: () => state.curves.map((curve, index) => ({
         index,
@@ -12658,7 +12678,8 @@ Object.assign(FNLOG_I18N, {
     font-size: 12px;
   }
   .fn-undo-btn:hover { background: var(--amber-soft); }
-  .fn-list-tools { display: flex; gap: 6px; margin: 0 0 8px; }
+  .fn-list-tools { display: none; }
+  html.fn-ui-ready .fn-list-tools { display: flex; gap: 6px; margin: 0 0 8px; }
   .fn-tool-btn {
     height: 28px;
     padding: 0 11px;
@@ -12827,7 +12848,18 @@ Object.assign(FNLOG_I18N, {
   }
   .fn-key:hover { color: var(--mint); border-color: var(--mint-line); background: var(--mint-faint); }
   .fn-key:active { transform: translateY(1px); }
-  .fn-dialog-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+  .fn-dialog-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 16px;
+    padding: 12px 0 22px;
+    position: sticky;
+    bottom: -22px;
+    background: var(--glass);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+  }
   @media (min-width: 720px) {
     .fn-body { grid-template-columns: minmax(0, 1fr) 320px; align-items: start; }
   }
@@ -12911,6 +12943,7 @@ Object.assign(FNLOG_I18N, {
   let nameInput = null;
   let colorsHost = null;
   let selectedColor = '';
+  let colorTouched = false;
   let tableDialog = null;
 
   const graph = () => window.FnLogGraph || null;
@@ -12989,6 +13022,7 @@ Object.assign(FNLOG_I18N, {
       swatch.setAttribute('aria-label', color);
       swatch.addEventListener('click', () => {
         selectedColor = color;
+        colorTouched = true;
         Array.from(colorsHost.children).forEach((node) => {
           node.classList.toggle('is-active', node.dataset.color === color);
         });
@@ -13214,9 +13248,10 @@ Object.assign(FNLOG_I18N, {
     activate(index);
     if (removeButton) removeButton.click();
     if (target) {
-      lastRemoved = { expr: target.expr, label: label(index), at: Date.now() };
+      const stamp = Date.now();
+      lastRemoved = { expr: target.expr, label: target.name || label(index), at: stamp };
       window.setTimeout(() => {
-        if (lastRemoved && Date.now() - lastRemoved.at >= 19000) {
+        if (lastRemoved && lastRemoved.at === stamp) {
           lastRemoved = null;
           renderCards();
         }
@@ -13300,11 +13335,12 @@ Object.assign(FNLOG_I18N, {
   }
 
   function setAllVisible(nextVisible) {
-    const rows = visibility ? Array.from(visibility.children) : [];
-    rows.forEach((row) => {
-      const check = row.querySelector('input[type="checkbox"]');
-      if (check && check.checked !== nextVisible) check.click();
-    });
+    const api = graph();
+    if (api && typeof api.listCurves === 'function' && typeof api.setCurveVisible === 'function') {
+      api.listCurves().forEach((curve) => {
+        if (curve.visible !== nextVisible) api.setCurveVisible(curve.index, nextVisible);
+      });
+    }
     renderCards();
   }
 
@@ -13377,7 +13413,8 @@ Object.assign(FNLOG_I18N, {
     const curves = (graph() && typeof graph().listCurves === 'function') ? graph().listCurves() : [];
     const current = curves.find((curve) => curve.index === index);
     if (nameInput) nameInput.value = (current && current.name) || '';
-    selectedColor = (current && current.color) || '#0a84ff';
+    colorTouched = false;
+    selectedColor = nextMode === 'edit' ? ((current && current.color) || '') : '';
     if (colorsHost) {
       Array.from(colorsHost.children).forEach((node) => {
         node.classList.toggle('is-active', node.dataset.color === selectedColor);
@@ -13445,7 +13482,9 @@ Object.assign(FNLOG_I18N, {
     plotButton.click();
     if (graph()) {
       if (typeof graph().setCurveName === 'function') graph().setCurveName(appliedIndex, nameInput ? nameInput.value : '');
-      if (typeof graph().setCurveColor === 'function') graph().setCurveColor(appliedIndex, selectedColor);
+      if (colorTouched && selectedColor && typeof graph().setCurveColor === 'function') {
+        graph().setCurveColor(appliedIndex, selectedColor);
+      }
     }
     closeDialog();
   }
