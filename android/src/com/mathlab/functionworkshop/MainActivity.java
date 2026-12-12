@@ -66,6 +66,29 @@ public class MainActivity extends Activity {
         }
     };
 
+
+    /** 状态栏 / 导航栏跟随页面主题，避免白底上方出现黑边。 */
+    private void applySystemBars(boolean light) {
+        Window window = getWindow();
+        int bg = light ? 0xFFFFFFFF : 0xFF000000;
+        window.setStatusBarColor(bg);
+        window.setNavigationBarColor(bg);
+        View decor = window.getDecorView();
+        int flags = decor.getSystemUiVisibility();
+        if (light) {
+            flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+            if (Build.VERSION.SDK_INT >= 26) {
+                flags |= 0x00000010;
+            }
+        } else {
+            flags &= ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+            if (Build.VERSION.SDK_INT >= 26) {
+                flags &= ~0x00000010;
+            }
+        }
+        decor.setSystemUiVisibility(flags);
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -334,6 +357,17 @@ public class MainActivity extends Activity {
 
     /** Called from the local page when Android back is pressed on the calculator tab. */
     private class FnLogBridge {
+        /* 页面主题变化时同步系统栏颜色 */
+        @JavascriptInterface
+        public void setTheme(final boolean light) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    applySystemBars(light);
+                }
+            });
+        }
+
         @JavascriptInterface
         public void exitApp() {
             runOnUiThread(new Runnable() {

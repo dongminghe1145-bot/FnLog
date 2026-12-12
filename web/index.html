@@ -3118,7 +3118,7 @@
   root.dataset.device = device;
   root.dataset.orientation = (window.innerWidth || 0) > (window.innerHeight || 0) ? 'landscape' : 'portrait';
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', resolved === 'light' ? '#f2f2f7' : '#000000');
+  if (meta) meta.setAttribute('content', resolved === 'light' ? '#ffffff' : '#000000');
   window.__FNLOG_THEME__ = state;
   window.__FNLOG_ACCENTS__ = ACCENTS;
 })();
@@ -3430,6 +3430,9 @@ html.sheet-open, body.sheet-open { overflow: hidden !important; }
     box-shadow: none !important; padding: 0 !important; margin-top: 26px;
   }
 
+  body.calc-mode #calcKeypad .key { transition: none !important; }
+  body.calc-mode #calcKeypad { scrollbar-width: none; }
+  body.calc-mode #calcKeypad::-webkit-scrollbar { width: 0; height: 0; display: none; }
   body.calc-mode #panel-calc:not(.fx-open) #calcKeypad {
     grid-template-columns: repeat(4, var(--calc-key));
     gap: var(--calc-gap); justify-content: center; margin-top: var(--calc-tools-gap);
@@ -11598,6 +11601,10 @@ html.theme-light .fn-key { border-color: rgba(0, 0, 0, .18); }
     root.classList.remove('theme-dark', 'theme-light');
     root.classList.add(`theme-${resolved}`);
     root.dataset.themeMode = state.mode;
+    /* 让 Android 状态栏/导航栏跟随页面主题 */
+    if (window.FnLogAndroid && typeof window.FnLogAndroid.setTheme === 'function') {
+      try { window.FnLogAndroid.setTheme(resolved === 'light'); } catch (_) { /* ignore */ }
+    }
     const accent = ACCENTS[state.accent] || ACCENTS['#0a84ff'];
     root.style.setProperty('--mint', state.accent);
     root.style.setProperty('--mint-strong', accent.strong);
@@ -14094,7 +14101,8 @@ Object.assign(FNLOG_I18N, {
       fx.classList.toggle('is-active', on);
       fx.setAttribute('aria-pressed', String(on));
     }
-    if (window.scrollY > 0) window.scrollTo(0, 0);
+    const keypad = document.getElementById('calcKeypad');
+    if (keypad) keypad.scrollTop = 0;
   };
   document.getElementById('calcSegCalc')?.addEventListener('click', () => setFx(false));
   document.getElementById('calcSegGraph')?.addEventListener('click', () => setFx(true));
