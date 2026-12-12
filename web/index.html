@@ -3387,7 +3387,7 @@ html.theme-light {
   body:not(.calc-mode) .app-topbar { display: flex; }
   .app-topbar-title { font-size: 16px; font-weight: 600; letter-spacing: -.01em; }
 }
-html.sheet-open, body.sheet-open { overflow: hidden !important; height: 100%; }
+html.sheet-open, body.sheet-open { overflow: hidden !important; }
 .calc-sheet-backdrop { overscroll-behavior: contain; }
 .calc-sheet {
   max-height: 78dvh;
@@ -3401,6 +3401,7 @@ html.sheet-open, body.sheet-open { overflow: hidden !important; height: 100%; }
   body.calc-mode .calc-input { height: 26px; padding: 0; font-size: 16px !important; }
   body.calc-mode .calc-result-line {
     border-top: 0 !important; margin-top: 4px; padding-top: 0; min-height: 0;
+    overflow: hidden;
   }
   body.calc-mode .calc-result { font-size: 60px; }
 
@@ -3565,6 +3566,34 @@ html.theme-light .fn-tab { color: #4a4a4f; border-color: rgba(0, 0, 0, .14); bac
 html.theme-light .fn-tab.is-active { color: #fff; background: #000; border-color: #000; }
 html.theme-light .fn-item,
 html.theme-light .fn-key { border-color: rgba(0, 0, 0, .18); }
+
+
+/* 小屏键盘适配 */
+@media (max-width: 360px) {
+  body.calc-mode #panel-calc:not(.fx-open) #calcKeypad { grid-template-columns: repeat(4, 56px); gap: 10px; }
+  body.calc-mode #panel-calc:not(.fx-open) #calcKeypad .key { width: 56px; height: 56px; max-width: 56px; font-size: 22px; }
+  body.calc-mode #panel-calc:not(.fx-open) #calcKeypad .key[data-insert="π"] { font-size: 20px; }
+  body.calc-mode #panel-calc:not(.fx-open) #calcKeypad .key[data-insert="("],
+  body.calc-mode #panel-calc:not(.fx-open) #calcKeypad .key[data-insert=")"] { font-size: 18px; }
+  body.calc-mode #panel-calc:not(.fx-open) #calcKeypad .key[data-insert="!"],
+  body.calc-mode #panel-calc:not(.fx-open) #calcKeypad .key[data-action="ans"] { font-size: 13px; }
+  body.calc-mode #panel-calc.fx-open #calcKeypad { grid-template-columns: repeat(4, 56px); gap: 10px; }
+  body.calc-mode #panel-calc.fx-open #calcKeypad .key { width: 56px; height: 56px; max-width: 56px; font-size: 15px; }
+  body.calc-mode #panel-calc.fx-open #calcKeypad .key.num,
+  body.calc-mode #panel-calc.fx-open #calcKeypad .key.op { font-size: 22px; }
+}
+/* 轻量过渡 */
+@media (prefers-reduced-motion: no-preference) {
+  .panel.panel-enter { animation: panel-enter .22s ease; }
+  @keyframes panel-enter {
+    from { opacity: .72; transform: translateY(6px); }
+    to { opacity: 1; transform: none; }
+  }
+  .calc-sheet-backdrop:not([hidden]) { animation: sheet-fade .18s ease; }
+  .calc-sheet-backdrop:not([hidden]) .calc-sheet { animation: sheet-up .24s cubic-bezier(.22, 1, .36, 1); }
+  @keyframes sheet-fade { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes sheet-up { from { transform: translateY(26px); opacity: .6; } to { transform: none; opacity: 1; } }
+}
 
 </style>
 </head>
@@ -14067,6 +14096,7 @@ Object.assign(FNLOG_I18N, {
     const on = panel.classList.toggle('fx-open');
     fx.classList.toggle('is-active', on);
     fx.setAttribute('aria-pressed', String(on));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   });
 
   const MODULES = [
@@ -14080,10 +14110,13 @@ Object.assign(FNLOG_I18N, {
   ];
   const sheet = document.getElementById('calcSheet');
   const list = document.getElementById('calcSheetList');
+  let lastFocused = null;
   const closeSheet = () => {
     if (sheet) sheet.hidden = true;
     document.documentElement.classList.remove('sheet-open');
     document.body.classList.remove('sheet-open');
+    if (lastFocused && typeof lastFocused.focus === 'function') lastFocused.focus({ preventScroll: true });
+    lastFocused = null;
   };
   if (list) {
     MODULES.forEach(([key, label]) => {
@@ -14121,8 +14154,11 @@ Object.assign(FNLOG_I18N, {
     });
   }
   const TITLES = { calc: '计算', graph: '图像', convert: '换算', hand: '手写', equation: '方程', timer: '计时', stats: '统计' };
+  const titleEl = document.getElementById('appTopbarTitle');
+  if (titleEl) titleEl.textContent = TITLES[activeTab()] || '计算';
   const openSheet = () => {
     if (!sheet) return;
+    lastFocused = document.activeElement;
     const current = activeTab();
     list.querySelectorAll('.calc-sheet-item[data-module]').forEach((item) => {
       item.classList.toggle('is-active', item.dataset.module === current);
@@ -14136,7 +14172,25 @@ Object.assign(FNLOG_I18N, {
     sheet.hidden = false;
     document.documentElement.classList.add('sheet-open');
     document.body.classList.add('sheet-open');
+    requestAnimationFrame(() => {
+      const first = sheet.querySelector('.calc-sheet-item[data-module]');
+      if (first) first.focus({ preventScroll: true });
+    });
   };
+  sheet?.addEventListener('keydown', (event) => {
+    if (event.key !== 'Tab') return;
+    const items = Array.from(sheet.querySelectorAll('button')).filter((el) => el.offsetParent !== null);
+    if (!items.length) return;
+    const first = items[0];
+    const last = items[items.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  });
   document.getElementById('calcModules')?.addEventListener('click', openSheet);
   document.getElementById('appModules')?.addEventListener('click', openSheet);
   document.getElementById('appSettings')?.addEventListener('click', () => {
@@ -14147,12 +14201,46 @@ Object.assign(FNLOG_I18N, {
     const tab = (event.detail && event.detail.tab) || activeTab();
     const title = document.getElementById('appTopbarTitle');
     if (title && TITLES[tab]) title.textContent = TITLES[tab];
+    const panel = document.getElementById(`panel-${tab}`);
+    if (panel) {
+      panel.classList.remove('panel-enter');
+      void panel.offsetWidth;
+      panel.classList.add('panel-enter');
+      window.setTimeout(() => panel.classList.remove('panel-enter'), 260);
+    }
   });
   document.getElementById('calcSheetClose')?.addEventListener('click', closeSheet);
   sheet?.addEventListener('click', (event) => { if (event.target === sheet) closeSheet(); });
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && sheet && !sheet.hidden) closeSheet();
   });
+
+  /* [内测版] 长结果自动缩小，避免撑出横向滚动 */
+  const resultEl = document.getElementById('calcResult');
+  const fitResult = () => {
+    if (!resultEl) return;
+    const line = resultEl.closest('.calc-result-line');
+    if (!line) return;
+    resultEl.style.fontSize = '';
+    const base = parseFloat(getComputedStyle(resultEl).fontSize) || 60;
+    const copy = line.querySelector('.calc-copy');
+    const reserved = (copy ? copy.getBoundingClientRect().width : 0) + 14;
+    const host = document.getElementById('panel-calc') || line.parentElement;
+    if (!host || host.clientWidth < 80) return;
+    const available = host.clientWidth - reserved - 8;
+    let size = base;
+    while (size > 26 && resultEl.scrollWidth > available) {
+      size -= 2;
+      resultEl.style.fontSize = `${size}px`;
+    }
+  };
+  if (resultEl) {
+    new MutationObserver(() => requestAnimationFrame(fitResult)).observe(resultEl, {
+      childList: true, characterData: true, subtree: true
+    });
+    window.addEventListener('resize', () => requestAnimationFrame(fitResult));
+    requestAnimationFrame(fitResult);
+  }
 })();
 </script>
 
@@ -14160,7 +14248,7 @@ Object.assign(FNLOG_I18N, {
 /* [内测版] 主屏左右滑动切换板块 */
 (() => {
   const ORDER = ['calc', 'graph', 'convert', 'hand', 'equation', 'timer', 'stats'];
-  const IGNORE = 'canvas, input, textarea, select, button, a, .keypad, .hw-board, .graph-toolbar, .calc-topbar, .tabs, .calc-sheet, .theme-sheet, .fn-dialog-backdrop, .fn-cards, [role="slider"]';
+  const IGNORE = 'canvas, input, textarea, select, button, a, .keypad, .hw-board, .graph-toolbar, .calc-topbar, .tabs, .calc-sheet, .calc-sheet-backdrop, .theme-sheet, .theme-sheet-backdrop, .fn-dialog-backdrop, .onboard-backdrop, .fn-cards, [role="slider"]';
   let sx = 0;
   let sy = 0;
   let started = 0;
