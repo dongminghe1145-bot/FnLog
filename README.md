@@ -1,4 +1,4 @@
-# 函数志FnLog（FnLog）
+# FnLog
 
 > [!IMPORTANT]
 > ## 📦 下载 Android 测试版 APK
@@ -20,7 +20,7 @@
 一个离线优先、单文件网页 + Android WebView 壳的数学工作台。
 
 **状态：Beta 3.2（Beta）**  
-应用名：函数志FnLog  
+应用名：FnLog  
 包名：`com.mathlab.functionworkshop`
 
 ## 已实现
