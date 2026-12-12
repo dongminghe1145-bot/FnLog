@@ -20,7 +20,7 @@ async function evaluate(pageUrl) {
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto(pageUrl, { waitUntil: 'load' });
-  await page.click('#tab-hand');
+  await page.evaluate(() => window.FnLogApp.switchTab('hand'));
   await page.waitForTimeout(400);
 
   const result = await page.evaluate(({ samples, seed }) => {

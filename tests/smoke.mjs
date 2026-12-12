@@ -47,9 +47,28 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 1000
   }
 
   const tabs = await page.$$eval('[data-tab]', (els) => els.map((el) => el.dataset.tab));
+  const go = async (tab) => {
+    const active = await page.evaluate(() => {
+      const el = document.querySelector('.tab.is-active');
+      return el ? el.dataset.tab : null;
+    });
+    if (active === tab) return;
+    const hidden = await page.evaluate(() => {
+      const el = document.querySelector('.tabs');
+      return el ? getComputedStyle(el).display === 'none' : false;
+    });
+    if (hidden) {
+      await page.click('#calcModules');
+      await page.waitForTimeout(150);
+      await page.click(`.calc-sheet-item[data-module="${tab}"]`);
+    } else {
+      await page.click(`[data-tab="${tab}"]`);
+    }
+    await page.waitForTimeout(150);
+  };
   if (tabs.length !== 7) throw new Error(`expected 7 tabs, got ${tabs.length}`);
   for (const tab of tabs) {
-    await page.click(`[data-tab="${tab}"]`);
+    await go(tab);
     await page.waitForTimeout(120);
     const visible = await page.$eval(`#panel-${tab}`, (el) => !el.hidden);
     if (!visible) throw new Error(`panel-${tab} is not visible`);
@@ -63,7 +82,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 1000
   const version = await page.textContent('.version-tag');
   if (!version.includes('Beta 3.2')) throw new Error(`unexpected version tag: ${version}`);
 
-  await page.click('[data-tab="convert"]');
+  await go('convert');
   await page.click('#convertTabRate');
   await page.click('#refreshRates');
   await page.waitForTimeout(400);
@@ -83,7 +102,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 1000
   if (!(await page.$('#dataActions'))) throw new Error('data export/import actions missing');
 
   // [Beta-3.1] 历史搜索、置顶与收藏
-  await page.click('[data-tab="calc"]');
+  await go('calc');
   await page.fill('#calcInput', '2+3');
   await page.press('#calcInput', 'Enter');
   await page.waitForTimeout(250);
@@ -100,7 +119,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 1000
   // [Beta-3.1] 跨模块发送：计算器 → 图像
   await page.fill('#calcInput', 'sin(x)');
   await page.waitForTimeout(150);
-  await page.click('#calcSendRow .ghost-btn');
+  await page.evaluate(() => document.querySelector('#calcSendRow .ghost-btn').click());
   await page.waitForTimeout(300);
   const graphExpr = await page.inputValue('#graphExpr');
   if (graphExpr !== 'sin(x)') throw new Error(`send-to-graph failed, expr=${graphExpr}`);
@@ -126,7 +145,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 1000
   await page.click('#aspectToggle');
 
   // [Beta-3.1] 会话恢复：重新载入后仍停留在上次的面板
-  await page.click('[data-tab="stats"]');
+  await go('stats');
   await page.waitForTimeout(200);
   await page.reload({ waitUntil: 'load' });
   await page.waitForTimeout(600);

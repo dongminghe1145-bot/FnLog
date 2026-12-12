@@ -3316,6 +3316,182 @@ html.theme-light {
   html[lang="en-US"] .tab span { display: none; }
 }
 
+
+/* ===== [内测版] 计算器新界面：无框、4 列 6 行大圆键 ===== */
+@media (max-width: 899px) {
+  body.calc-mode .topbar,
+  body.calc-mode .tabs { display: none !important; }
+  body.calc-mode .app { padding-top: 0 !important; padding-bottom: 28px !important; }
+  body.calc-mode #panel-calc { padding-top: 92px; }
+
+  .calc-topbar { display: none; }
+  body.calc-mode .calc-topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    position: fixed; top: 0; left: 0; right: 0; z-index: 80;
+    height: calc(64px + env(safe-area-inset-top));
+    padding: env(safe-area-inset-top) 20px 0;
+    background: var(--bg);
+  }
+  .calc-circle {
+    width: 44px; height: 44px; border-radius: 50%;
+    display: grid; place-items: center;
+    background: #1f1f21; color: #d1d1d6;
+  }
+  .calc-circle svg { width: 20px; height: 20px; }
+  html.theme-light .calc-circle { background: #f2f2f7; color: #1c1c1e; }
+  .calc-seg { display: flex; padding: 3px; border-radius: 999px; background: #1f1f21; }
+  html.theme-light .calc-seg { background: #f2f2f7; }
+  .calc-seg button {
+    padding: 9px 22px; border: 0; border-radius: 999px;
+    background: transparent; color: #98989d;
+    font-size: 14px; font-weight: 600;
+  }
+  .calc-seg button.is-active { background: #f5f5f7; color: #000; }
+  html.theme-light .calc-seg button.is-active { background: #000; color: #fff; }
+
+  body.calc-mode .calc-card {
+    background: transparent !important; border: 0 !important;
+    box-shadow: none !important; padding: 0 !important; border-radius: 0 !important;
+  }
+  body.calc-mode .calc-topline { display: none !important; }
+  body.calc-mode .calc-display {
+    background: transparent !important; border: 0 !important;
+    box-shadow: none !important; padding: 0 !important;
+  }
+  body.calc-mode .calc-input {
+    height: auto; padding: 0;
+    border: 0 !important; background: transparent !important;
+    color: var(--muted) !important;
+    font-size: 16px; text-align: right;
+  }
+  body.calc-mode .calc-result-line { justify-content: flex-end; }
+  body.calc-mode .calc-equals { display: none; }
+  body.calc-mode .calc-result {
+    font-family: "Inter Display Medium", Inter, system-ui, sans-serif;
+    font-size: 64px; font-weight: 500; letter-spacing: -.03em;
+  }
+  body.calc-mode .calc-message { display: none !important; }
+  body.calc-mode #calcSendRow { display: none !important; }
+  .calc-sheet-label { margin: 10px 0 2px; color: var(--muted); font-size: 11px; font-weight: 600; letter-spacing: .08em; }
+  body.calc-mode .calc-display::before { display: none !important; }
+  body.calc-mode .calc-input { height: 26px; padding: 0; font-size: 16px !important; }
+  body.calc-mode .calc-result-line {
+    border-top: 0 !important; margin-top: 4px; padding-top: 0; min-height: 0;
+  }
+  body.calc-mode .calc-result { font-size: 60px; }
+
+  .calc-tools { display: none; }
+  body.calc-mode .calc-tools {
+    display: flex; align-items: center; gap: 20px;
+    margin: 22px 2px 0; color: var(--muted);
+  }
+  .calc-tool-btn { width: 28px; height: 28px; color: var(--muted); }
+  .calc-tool-btn.is-active { color: var(--ink); }
+  .calc-tools-spacer { flex: 1; }
+  body.calc-mode .calc-tools .mode-switch { transform: scale(.82); transform-origin: right center; }
+
+  body.calc-mode .calc-aside .history-card {
+    background: transparent !important; border: 0 !important;
+    box-shadow: none !important; padding: 0 !important; margin-top: 26px;
+  }
+
+  body.calc-mode #panel-calc:not(.fx-open) #calcKeypad {
+    grid-template-columns: repeat(4, 64px);
+    gap: 14px; justify-content: center; margin-top: 22px;
+  }
+  body.calc-mode #panel-calc:not(.fx-open) #calcKeypad .key {
+    width: 64px; height: 64px; max-width: 64px; min-height: 0; aspect-ratio: 1;
+    border: 0 !important; border-radius: 50% !important;
+    background: #2c2c2e; color: #f5f5f7;
+    font-family: "Inter Medium", Inter, system-ui, sans-serif;
+    font-size: 24px; font-weight: 500; line-height: 1;
+  }
+  html.theme-light body.calc-mode #panel-calc:not(.fx-open) #calcKeypad .key {
+    background: #f2f2f7; color: #000;
+  }
+  body.calc-mode #panel-calc:not(.fx-open) #calcKeypad .key.action,
+  body.calc-mode #panel-calc:not(.fx-open) #calcKeypad .key.op { color: #fff; }
+  html.theme-light body.calc-mode #panel-calc:not(.fx-open) #calcKeypad .key.action,
+  html.theme-light body.calc-mode #panel-calc:not(.fx-open) #calcKeypad .key.op { color: #000; }
+  body.calc-mode #panel-calc:not(.fx-open) #calcKeypad .key.equals {
+    grid-column: span 1;
+    background: #f5f5f7; color: #000; font-size: 30px; font-weight: 600;
+  }
+  html.theme-light body.calc-mode #panel-calc:not(.fx-open) #calcKeypad .key.equals {
+    background: #000; color: #fff;
+  }
+  body.calc-mode #panel-calc:not(.fx-open) #calcKeypad .key[data-insert="("],
+  body.calc-mode #panel-calc:not(.fx-open) #calcKeypad .key[data-insert=")"] { font-size: 22px; }
+  body.calc-mode #panel-calc:not(.fx-open) #calcKeypad .key[data-insert="!"] { font-size: 15px; }
+  body.calc-mode #panel-calc:not(.fx-open) #calcKeypad .key[data-action="ans"] { font-size: 15px; }
+  body.calc-mode #panel-calc:not(.fx-open) #calcKeypad .key[data-insert="π"] { font-size: 24px; }
+
+  body.calc-mode #panel-calc:not(.fx-open) #calcKeypad #invKey,
+  body.calc-mode #panel-calc:not(.fx-open) #calcKeypad [data-insert="sin("],
+  body.calc-mode #panel-calc:not(.fx-open) #calcKeypad [data-insert="cos("],
+  body.calc-mode #panel-calc:not(.fx-open) #calcKeypad [data-insert="tan("],
+  body.calc-mode #panel-calc:not(.fx-open) #calcKeypad [data-insert="ln("],
+  body.calc-mode #panel-calc:not(.fx-open) #calcKeypad [data-insert="log("],
+  body.calc-mode #panel-calc:not(.fx-open) #calcKeypad [data-insert="√("],
+  body.calc-mode #panel-calc:not(.fx-open) #calcKeypad [data-insert="^2"],
+  body.calc-mode #panel-calc:not(.fx-open) #calcKeypad [data-insert="^"],
+  body.calc-mode #panel-calc:not(.fx-open) #calcKeypad [data-insert="e"] { display: none !important; }
+
+  body.calc-mode #panel-calc:not(.fx-open) #calcKeypad [data-insert="("] { order: 1; }
+  body.calc-mode #panel-calc:not(.fx-open) #calcKeypad [data-insert=")"] { order: 2; }
+  body.calc-mode #panel-calc:not(.fx-open) #calcKeypad [data-insert="!"] { order: 3; }
+  body.calc-mode #panel-calc:not(.fx-open) #calcKeypad [data-action="ans"] { order: 4; }
+  body.calc-mode #panel-calc:not(.fx-open) #calcKeypad [data-action="clear"] { order: 5; }
+  body.calc-mode #panel-calc:not(.fx-open) #calcKeypad [data-action="backspace"] { order: 6; }
+  body.calc-mode #panel-calc:not(.fx-open) #calcKeypad [data-insert="π"] { order: 7; }
+  body.calc-mode #panel-calc:not(.fx-open) #calcKeypad [data-insert="÷"] { order: 8; }
+  body.calc-mode #panel-calc:not(.fx-open) #calcKeypad [data-insert="7"] { order: 9; }
+  body.calc-mode #panel-calc:not(.fx-open) #calcKeypad [data-insert="8"] { order: 10; }
+  body.calc-mode #panel-calc:not(.fx-open) #calcKeypad [data-insert="9"] { order: 11; }
+  body.calc-mode #panel-calc:not(.fx-open) #calcKeypad [data-insert="×"] { order: 12; }
+  body.calc-mode #panel-calc:not(.fx-open) #calcKeypad [data-insert="4"] { order: 13; }
+  body.calc-mode #panel-calc:not(.fx-open) #calcKeypad [data-insert="5"] { order: 14; }
+  body.calc-mode #panel-calc:not(.fx-open) #calcKeypad [data-insert="6"] { order: 15; }
+  body.calc-mode #panel-calc:not(.fx-open) #calcKeypad [data-insert="−"] { order: 16; }
+  body.calc-mode #panel-calc:not(.fx-open) #calcKeypad [data-insert="1"] { order: 17; }
+  body.calc-mode #panel-calc:not(.fx-open) #calcKeypad [data-insert="2"] { order: 18; }
+  body.calc-mode #panel-calc:not(.fx-open) #calcKeypad [data-insert="3"] { order: 19; }
+  body.calc-mode #panel-calc:not(.fx-open) #calcKeypad [data-insert="+"] { order: 20; }
+  body.calc-mode #panel-calc:not(.fx-open) #calcKeypad [data-insert="%"] { order: 21; }
+  body.calc-mode #panel-calc:not(.fx-open) #calcKeypad [data-insert="0"] { order: 22; }
+  body.calc-mode #panel-calc:not(.fx-open) #calcKeypad [data-insert="."] { order: 23; }
+  body.calc-mode #panel-calc:not(.fx-open) #calcKeypad .equals { order: 24; }
+
+  body.calc-mode #panel-calc.fx-open #calcKeypad { grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  body.calc-mode #panel-calc.fx-open #calcKeypad .key {
+    order: 0; width: auto; height: auto; aspect-ratio: 1;
+    border-radius: 50%; font-size: 14px;
+  }
+}
+
+/* 模块面板 */
+.calc-sheet-backdrop {
+  position: fixed; inset: 0; z-index: 150;
+  display: grid; place-items: end center;
+  background: rgba(0, 0, 0, .45);
+}
+.calc-sheet-backdrop[hidden] { display: none !important; }
+.calc-sheet {
+  width: 100%; max-width: 520px;
+  padding: 18px 20px calc(20px + env(safe-area-inset-bottom));
+  border-radius: 22px 22px 0 0;
+  background: var(--panel); color: var(--ink);
+}
+.calc-sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.calc-sheet-list { display: flex; flex-direction: column; }
+.calc-sheet-item {
+  display: flex; align-items: center; justify-content: space-between;
+  height: 52px; border: 0; border-bottom: 1px solid var(--line);
+  background: transparent; color: var(--ink); font-size: 15px; font-weight: 500;
+}
+.calc-sheet-item:last-child { border-bottom: 0; }
+.calc-sheet-item.is-active { color: var(--mint); }
+
 </style>
 </head>
 
@@ -3389,6 +3565,18 @@ html.theme-light {
   <main class="main">
     <!-- ================= CALCULATOR ================= -->
     <section class="panel is-active" id="panel-calc" role="tabpanel" aria-labelledby="tab-calc">
+      <div class="calc-topbar" id="calcTopbar">
+        <button type="button" class="calc-circle" id="calcModules" aria-label="模块列表">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1.6"/><rect x="14" y="4" width="6" height="6" rx="1.6"/><rect x="4" y="14" width="6" height="6" rx="1.6"/><rect x="14" y="14" width="6" height="6" rx="1.6"/></svg>
+        </button>
+        <div class="calc-seg" role="tablist" aria-label="模块切换">
+          <button type="button" class="is-active" id="calcSegCalc" aria-selected="true">计算</button>
+          <button type="button" id="calcSegGraph" aria-selected="false">函数</button>
+        </div>
+        <button type="button" class="calc-circle" id="calcSettings" aria-label="设置">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 20 7.5v9L12 21 4 16.5v-9L12 3Z"/><circle cx="12" cy="12" r="3"/></svg>
+        </button>
+      </div>
       <div class="section-head">
         <div>
           <p class="eyebrow">01 / calculator</p>
@@ -3416,6 +3604,15 @@ html.theme-light {
               </button>
             </div>
             <div class="calc-message" id="calcMessage"></div>
+          </div>
+          <div class="calc-tools" id="calcTools">
+            <button type="button" class="calc-tool-btn" id="calcHistoryBtn" aria-label="最近计算">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5"/><path d="M12 8v4l3 2"/></svg>
+            </button>
+            <button type="button" class="calc-tool-btn" id="calcFxBtn" aria-label="科学函数" aria-pressed="false">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M7 9.5h3.5M7 14.5h2M14 9.5l3 5M17 9.5l-3 5"/></svg>
+            </button>
+            <div class="calc-tools-spacer"></div>
           </div>
           <div class="keypad" id="calcKeypad">
             <button type="button" class="key fn" id="invKey" aria-pressed="false" title="切换反三角函数">INV</button>
@@ -13724,6 +13921,125 @@ Object.assign(FNLOG_I18N, {
   else boot();
 })();
 </script>
+<div class="calc-sheet-backdrop" id="calcSheet" hidden>
+  <div class="calc-sheet" role="dialog" aria-modal="true" aria-labelledby="calcSheetTitle">
+    <div class="calc-sheet-head">
+      <h3 id="calcSheetTitle">模块</h3>
+      <button type="button" class="ghost-btn" id="calcSheetClose">完成</button>
+    </div>
+    <div class="calc-sheet-list" id="calcSheetList"></div>
+  </div>
+</div>
+<script>
+/* [内测版] 计算器新界面：顶栏、fx、模块面板 */
+(() => {
+  const panel = document.getElementById('panel-calc');
+  if (!panel) return;
+  const tools = document.getElementById('calcTools');
+  const modeSwitch = panel.querySelector('.mode-switch');
+  if (tools && modeSwitch) tools.appendChild(modeSwitch);
+
+  const switchTab = (key) => {
+    if (window.FnLogApp && typeof window.FnLogApp.switchTab === 'function') {
+      window.FnLogApp.switchTab(key);
+    } else {
+      const tab = document.querySelector(`[data-tab="${key}"]`);
+      if (tab) tab.click();
+    }
+  };
+  const activeTab = () => {
+    const tab = document.querySelector('.tab.is-active');
+    return tab ? tab.dataset.tab : 'calc';
+  };
+  const setCalcMode = (tab) => {
+    document.body.classList.toggle('calc-mode', tab === 'calc');
+  };
+  setCalcMode(activeTab());
+  document.addEventListener('fnzhi:tabchange', (event) => {
+    setCalcMode((event.detail && event.detail.tab) || activeTab());
+  });
+
+  document.getElementById('calcSegCalc')?.addEventListener('click', () => switchTab('calc'));
+  document.getElementById('calcSegGraph')?.addEventListener('click', () => switchTab('graph'));
+  document.getElementById('calcSettings')?.addEventListener('click', () => {
+    const trigger = document.getElementById('themeTrigger');
+    if (trigger) trigger.click();
+  });
+  document.getElementById('calcHistoryBtn')?.addEventListener('click', () => {
+    const card = panel.querySelector('.history-card');
+    if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+
+  const fx = document.getElementById('calcFxBtn');
+  fx?.addEventListener('click', () => {
+    const on = panel.classList.toggle('fx-open');
+    fx.classList.toggle('is-active', on);
+    fx.setAttribute('aria-pressed', String(on));
+  });
+
+  const MODULES = [
+    ['calc', '计算'],
+    ['graph', '图像'],
+    ['convert', '换算'],
+    ['hand', '手写'],
+    ['equation', '方程'],
+    ['timer', '计时'],
+    ['stats', '统计']
+  ];
+  const sheet = document.getElementById('calcSheet');
+  const list = document.getElementById('calcSheetList');
+  const closeSheet = () => { if (sheet) sheet.hidden = true; };
+  if (list) {
+    MODULES.forEach(([key, label]) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'calc-sheet-item';
+      button.dataset.module = key;
+      button.innerHTML = `<span>${label}</span><span>›</span>`;
+      button.addEventListener('click', () => {
+        closeSheet();
+        switchTab(key);
+      });
+      list.appendChild(button);
+    });
+  }
+  if (list) {
+    const label = document.createElement('div');
+    label.className = 'calc-sheet-label';
+    label.textContent = '操作';
+    list.appendChild(label);
+    [
+      ['发送到图像', 0],
+      ['发送到数值求根', 1]
+    ].forEach(([text, index]) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'calc-sheet-item calc-sheet-action';
+      button.innerHTML = `<span>${text}</span><span>›</span>`;
+      button.addEventListener('click', () => {
+        closeSheet();
+        const buttons = document.querySelectorAll('#calcSendRow .ghost-btn');
+        if (buttons[index]) buttons[index].click();
+      });
+      list.appendChild(button);
+    });
+  }
+  document.getElementById('calcModules')?.addEventListener('click', () => {
+    if (!sheet) return;
+    const current = activeTab();
+    list.querySelectorAll('.calc-sheet-item').forEach((item) => {
+      item.classList.toggle('is-active', item.dataset.module === current);
+    });
+    sheet.hidden = false;
+  });
+  document.getElementById('calcSheetClose')?.addEventListener('click', closeSheet);
+  sheet?.addEventListener('click', (event) => { if (event.target === sheet) closeSheet(); });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && sheet && !sheet.hidden) closeSheet();
+  });
+})();
+</script>
+
 </body>
 </html>
 
