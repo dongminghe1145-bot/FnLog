@@ -2809,8 +2809,8 @@
     place-items: center;
     padding: 20px;
     background: var(--backdrop);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(22px) saturate(120%);
+    -webkit-backdrop-filter: blur(22px) saturate(120%);
   }
   .theme-sheet-backdrop[hidden] { display: none !important; }
   .theme-sheet {
@@ -3535,6 +3535,8 @@ html.sheet-open, body.sheet-open { overflow: hidden !important; height: 100%; }
 /* 模块面板 */
 .calc-sheet-backdrop {
   position: fixed; inset: 0; z-index: 150;
+  -webkit-backdrop-filter: blur(22px) saturate(120%);
+  backdrop-filter: blur(22px) saturate(120%);
   display: grid; place-items: end center;
   background: rgba(0, 0, 0, .45);
 }
@@ -13205,7 +13207,9 @@ Object.assign(FNLOG_I18N, {
     display: grid;
     place-items: center;
     padding: 20px;
-    background: rgba(0, 0, 0, .45);
+    background: rgba(0, 0, 0, .35);
+    -webkit-backdrop-filter: blur(22px) saturate(120%);
+    backdrop-filter: blur(22px) saturate(120%);
     opacity: 0;
     transition: opacity .18s ease;
   }
@@ -13291,26 +13295,27 @@ Object.assign(FNLOG_I18N, {
   .fn-items { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
   .fn-item {
     height: 42px;
-    border: 1px solid var(--line);
-    border-radius: 9px;
+    border: 0;
+    border-radius: 0;
     color: var(--ink);
-    background: var(--fill-faint);
-    font-family: var(--mono);
-    font-size: 12px;
+    background: transparent;
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 500;
   }
-  .fn-item:hover { color: var(--mint); border-color: var(--mint-line); background: var(--mint-faint); }
+  .fn-item:hover { color: var(--mint); background: transparent; }
   .fn-keypad { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
   .fn-key {
     height: 48px;
-    border: 1px solid var(--line);
-    border-radius: 10px;
+    border: 0;
+    border-radius: 0;
     color: var(--ink);
-    background: var(--fill);
-    font-size: 15px;
-    font-weight: 550;
+    background: transparent;
+    font-size: 18px;
+    font-weight: 500;
   }
-  .fn-key:hover { color: var(--mint); border-color: var(--mint-line); background: var(--mint-faint); }
-  .fn-key:active { transform: translateY(1px); }
+  .fn-key:hover { color: var(--mint); background: transparent; }
+  .fn-key:active { color: var(--mint); background: var(--fill); border-radius: 12px; transform: none; }
   .fn-dialog-actions {
     display: flex;
     justify-content: flex-end;
