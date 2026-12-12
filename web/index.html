@@ -3501,6 +3501,10 @@ html.sheet-open, body.sheet-open { overflow: hidden !important; }
   body.calc-mode #panel-calc.fx-open #calcKeypad {
     grid-template-columns: repeat(4, var(--calc-key));
     gap: var(--calc-gap); justify-content: center;
+    max-height: calc(6 * var(--calc-key) + 5 * var(--calc-gap));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-right: 2px;
   }
   body.calc-mode #panel-calc.fx-open #calcKeypad .key {
     order: 0; width: var(--calc-key); height: var(--calc-key);
@@ -14047,8 +14051,9 @@ Object.assign(FNLOG_I18N, {
     document.documentElement.style.setProperty('--calc-vh', `${Math.round(height)}px`);
   };
   syncCalcVh();
-  window.addEventListener('resize', syncCalcVh);
-  if (window.visualViewport) window.visualViewport.addEventListener('resize', syncCalcVh);
+  const resync = () => setTimeout(syncCalcVh, 260);
+  window.addEventListener('orientationchange', resync);
+  if (window.screen && screen.orientation) screen.orientation.addEventListener('change', resync);
   const tools = document.getElementById('calcTools');
   const modeSwitch = panel.querySelector('.mode-switch');
   if (tools && modeSwitch) tools.appendChild(modeSwitch);
