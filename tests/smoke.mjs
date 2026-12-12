@@ -58,7 +58,11 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 1000
       return el ? getComputedStyle(el).display === 'none' : false;
     });
     if (hidden) {
-      await page.click('#calcModules');
+      const gridId = await page.evaluate(() => {
+        const el = document.getElementById('appModules');
+        return el && el.offsetParent !== null ? 'appModules' : 'calcModules';
+      });
+      await page.click(`#${gridId}`);
       await page.waitForTimeout(150);
       await page.click(`.calc-sheet-item[data-module="${tab}"]`);
     } else {
@@ -92,7 +96,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 1000
   // [Beta-3.1] 多语言切换器与本机数据操作
   const langButtons = await page.$$eval('#langGroup [data-lang]', (els) => els.map((el) => el.dataset.lang));
   if (langButtons.length !== 4) throw new Error(`expected 4 language buttons, got ${langButtons.length}`);
-  await page.click('#themeTrigger');
+  await page.evaluate(() => document.getElementById('themeTrigger').click());
   await page.click('#langGroup [data-lang="ja-JP"]');
   await page.waitForTimeout(200);
   if ((await page.getAttribute('html', 'lang')) !== 'ja-JP') throw new Error('language did not switch to ja-JP');

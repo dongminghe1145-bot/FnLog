@@ -3372,6 +3372,30 @@ html.theme-light {
   }
   body.calc-mode .calc-message { display: none !important; }
   body.calc-mode #calcSendRow { display: none !important; }
+/* ===== [内测版] 全局左上角导航 ===== */
+@media (max-width: 899px) {
+  .topbar, .tabs { display: none !important; }
+  body:not(.calc-mode) .app { padding-top: 76px !important; }
+  .app-topbar {
+    display: none;
+    position: fixed; top: 0; left: 0; right: 0; z-index: 80;
+    height: calc(64px + env(safe-area-inset-top));
+    padding: env(safe-area-inset-top) 20px 0;
+    align-items: center; justify-content: space-between;
+    background: var(--bg);
+  }
+  body:not(.calc-mode) .app-topbar { display: flex; }
+  .app-topbar-title { font-size: 16px; font-weight: 600; letter-spacing: -.01em; }
+}
+html.sheet-open, body.sheet-open { overflow: hidden !important; height: 100%; }
+.calc-sheet-backdrop { overscroll-behavior: contain; }
+.calc-sheet {
+  max-height: 78dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
   .calc-sheet-label { margin: 10px 0 2px; color: var(--muted); font-size: 11px; font-weight: 600; letter-spacing: .08em; }
   body.calc-mode .calc-display::before { display: none !important; }
   body.calc-mode .calc-input { height: 26px; padding: 0; font-size: 16px !important; }
@@ -3535,6 +3559,15 @@ html.theme-light {
 </head>
 
 <body>
+<div class="app-topbar" id="appTopbar">
+  <button type="button" class="calc-circle" id="appModules" aria-label="模块列表">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1.6"/><rect x="14" y="4" width="6" height="6" rx="1.6"/><rect x="4" y="14" width="6" height="6" rx="1.6"/><rect x="14" y="14" width="6" height="6" rx="1.6"/></svg>
+  </button>
+  <div class="app-topbar-title" id="appTopbarTitle">计算</div>
+  <button type="button" class="calc-circle" id="appSettings" aria-label="设置">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 20 7.5v9L12 21 4 16.5v-9L12 3Z"/><circle cx="12" cy="12" r="3"/></svg>
+  </button>
+</div>
 <div class="app">
   <header class="topbar">
     <div class="brand">
@@ -14027,7 +14060,11 @@ Object.assign(FNLOG_I18N, {
   ];
   const sheet = document.getElementById('calcSheet');
   const list = document.getElementById('calcSheetList');
-  const closeSheet = () => { if (sheet) sheet.hidden = true; };
+  const closeSheet = () => {
+    if (sheet) sheet.hidden = true;
+    document.documentElement.classList.remove('sheet-open');
+    document.body.classList.remove('sheet-open');
+  };
   if (list) {
     MODULES.forEach(([key, label]) => {
       const button = document.createElement('button');
@@ -14063,13 +14100,33 @@ Object.assign(FNLOG_I18N, {
       list.appendChild(button);
     });
   }
-  document.getElementById('calcModules')?.addEventListener('click', () => {
+  const TITLES = { calc: '计算', graph: '图像', convert: '换算', hand: '手写', equation: '方程', timer: '计时', stats: '统计' };
+  const openSheet = () => {
     if (!sheet) return;
     const current = activeTab();
-    list.querySelectorAll('.calc-sheet-item').forEach((item) => {
+    list.querySelectorAll('.calc-sheet-item[data-module]').forEach((item) => {
       item.classList.toggle('is-active', item.dataset.module === current);
     });
+    const isCalc = current === 'calc';
+    list.querySelectorAll('.calc-sheet-action').forEach((item) => {
+      item.style.display = isCalc ? '' : 'none';
+    });
+    const opLabel = list.querySelector('.calc-sheet-label');
+    if (opLabel) opLabel.style.display = isCalc ? '' : 'none';
     sheet.hidden = false;
+    document.documentElement.classList.add('sheet-open');
+    document.body.classList.add('sheet-open');
+  };
+  document.getElementById('calcModules')?.addEventListener('click', openSheet);
+  document.getElementById('appModules')?.addEventListener('click', openSheet);
+  document.getElementById('appSettings')?.addEventListener('click', () => {
+    const trigger = document.getElementById('themeTrigger');
+    if (trigger) trigger.click();
+  });
+  document.addEventListener('fnzhi:tabchange', (event) => {
+    const tab = (event.detail && event.detail.tab) || activeTab();
+    const title = document.getElementById('appTopbarTitle');
+    if (title && TITLES[tab]) title.textContent = TITLES[tab];
   });
   document.getElementById('calcSheetClose')?.addEventListener('click', closeSheet);
   sheet?.addEventListener('click', (event) => { if (event.target === sheet) closeSheet(); });
