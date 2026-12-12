@@ -49,22 +49,13 @@ public class MainActivity extends Activity {
     private static final int COLOR_MUTED = Color.rgb(142, 142, 147);
 
     private WebView webView;
-    private View splashView;
     private FrameLayout rootView;
     private View errorView;
-    private boolean splashHidden = false;
     private boolean pageError = false;
 
     private static final String PAGE_URL = "file:///android_asset/index.html";
     /* [Beta-3.1] 原生代发请求只允许这两个公开汇率域名 */
     private static final String[] RATE_HOSTS = { "api.exchangerate-api.com", "open.er-api.com" };
-
-    private final Runnable hideSplashRunnable = new Runnable() {
-        @Override
-        public void run() {
-            hideSplash();
-        }
-    };
 
 
     /** 状态栏 / 导航栏跟随页面主题，避免白底上方出现黑边。 */
@@ -121,12 +112,6 @@ public class MainActivity extends Activity {
         );
         root.addView(webView, webParams);
 
-        splashView = buildSplashView();
-        root.addView(splashView, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT
-        ));
-
         setContentView(root);
         rootView = root;
 
@@ -168,15 +153,10 @@ public class MainActivity extends Activity {
             @Override
             public void onPageFinished(WebView view, String url) {
                 super.onPageFinished(view, url);
-                if (pageError) return; // [Beta-3.1] 加载失败时不再隐藏启动页
-                view.postDelayed(hideSplashRunnable, 240);
             }
         });
         webView.setWebChromeClient(new WebChromeClient());
         webView.loadUrl(PAGE_URL);
-
-        // Safety net: never leave the native splash covering a usable page.
-        webView.postDelayed(hideSplashRunnable, 6000);
     }
 
     private void configureWebView(WebView view) {
@@ -201,98 +181,6 @@ public class MainActivity extends Activity {
         settings.setCacheMode(WebSettings.LOAD_DEFAULT);
     }
 
-    private View buildSplashView() {
-        FrameLayout layer = new FrameLayout(this);
-        layer.setBackgroundColor(COLOR_BG);
-
-        LinearLayout column = new LinearLayout(this);
-        column.setOrientation(LinearLayout.VERTICAL);
-        column.setGravity(Gravity.CENTER_HORIZONTAL);
-
-        ImageView mark = new ImageView(this);
-        int splashLogoId = getResources().getIdentifier("splash_logo", "drawable", getPackageName());
-        if (splashLogoId != 0) mark.setImageResource(splashLogoId);
-        mark.setAdjustViewBounds(true);
-        mark.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        mark.setContentDescription("函数志FnLog 新标识");
-        LinearLayout.LayoutParams markParams = new LinearLayout.LayoutParams(dp(90), dp(90));
-        column.addView(mark, markParams);
-
-        TextView title = new TextView(this);
-        title.setText("函数志FnLog");
-        title.setTextColor(COLOR_TEXT);
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 23);
-        title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        title.setLetterSpacing(0.02f);
-        title.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-        );
-        titleParams.topMargin = dp(18);
-        column.addView(title, titleParams);
-
-        TextView subtitle = new TextView(this);
-        subtitle.setText("FNLOG · LOCAL WORKBENCH");
-        subtitle.setTextColor(COLOR_MUTED);
-        subtitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 9);
-        subtitle.setLetterSpacing(0.16f);
-        subtitle.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams subtitleParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-        );
-        subtitleParams.topMargin = dp(6);
-        column.addView(subtitle, subtitleParams);
-
-        ProgressBar progress = new ProgressBar(this, null, android.R.attr.progressBarStyleSmall);
-        progress.setIndeterminate(true);
-        progress.setIndeterminateTintList(ColorStateList.valueOf(COLOR_MINT));
-        LinearLayout.LayoutParams progressParams = new LinearLayout.LayoutParams(dp(22), dp(22));
-        progressParams.topMargin = dp(27);
-        column.addView(progress, progressParams);
-
-        FrameLayout.LayoutParams columnParams = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                Gravity.CENTER
-        );
-        layer.addView(column, columnParams);
-
-        TextView footer = new TextView(this);
-        footer.setText("VERSION Beta 3.1 · APPLE 视觉 · 全新 FN 标识");
-        footer.setTextColor(COLOR_MUTED);
-        footer.setTextSize(TypedValue.COMPLEX_UNIT_SP, 8);
-        footer.setLetterSpacing(0.08f);
-        footer.setGravity(Gravity.CENTER);
-        FrameLayout.LayoutParams footerParams = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL
-        );
-        footerParams.bottomMargin = dp(30);
-        layer.addView(footer, footerParams);
-
-        return layer;
-    }
-
-    private void hideSplash() {
-        if (splashHidden || splashView == null) return;
-        splashHidden = true;
-        splashView.animate()
-                .alpha(0f)
-                .setDuration(240)
-                .withEndAction(new Runnable() {
-                    @Override
-                    public void run() {
-                        if (splashView != null) {
-                            splashView.setVisibility(View.GONE);
-                        }
-                    }
-                })
-                .start();
-    }
-
     private int dp(int value) {
         return Math.round(value * getResources().getDisplayMetrics().density);
     }
@@ -300,8 +188,6 @@ public class MainActivity extends Activity {
     /* [Beta-3.1] 主页面加载失败时给出可见提示与重试入口 */
     private void showLoadError() {
         if (errorView != null || rootView == null) return;
-        splashHidden = true;
-        if (splashView != null) splashView.setVisibility(View.GONE);
 
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
