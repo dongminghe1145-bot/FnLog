@@ -154,7 +154,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 1000
   await page.reload({ waitUntil: 'load' });
   await page.waitForTimeout(600);
   const restored = await page.$eval('.tab.is-active', (el) => el.dataset.tab);
-  if (restored !== 'stats') throw new Error(`session restore failed, active tab=${restored}`);
+  if (restored !== 'calc') throw new Error(`should start on calculator, active tab=${restored}`);
 
   await context.close();
 }

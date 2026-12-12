@@ -3536,10 +3536,8 @@ html.sheet-open, body.sheet-open { overflow: hidden !important; }
 /* 模块面板 */
 .calc-sheet-backdrop {
   position: fixed; inset: 0; z-index: 150;
-  -webkit-backdrop-filter: blur(12px) saturate(110%);
-  backdrop-filter: blur(12px) saturate(110%);
   display: grid; place-items: end center;
-  background: rgba(0, 0, 0, .45);
+  background: rgba(0, 0, 0, .42);
 }
 .calc-sheet-backdrop[hidden] { display: none !important; }
 .calc-sheet {
@@ -3582,18 +3580,7 @@ html.theme-light .fn-key { border-color: rgba(0, 0, 0, .18); }
   body.calc-mode #panel-calc.fx-open #calcKeypad .key.num,
   body.calc-mode #panel-calc.fx-open #calcKeypad .key.op { font-size: 22px; }
 }
-/* 轻量过渡 */
-@media (prefers-reduced-motion: no-preference) {
-  .panel.panel-enter { animation: panel-enter .22s ease; }
-  @keyframes panel-enter {
-    from { opacity: .72; transform: translateY(6px); }
-    to { opacity: 1; transform: none; }
-  }
-  .calc-sheet-backdrop:not([hidden]) { animation: sheet-fade .18s ease; }
-  .calc-sheet-backdrop:not([hidden]) .calc-sheet { animation: sheet-up .24s cubic-bezier(.22, 1, .36, 1); }
-  @keyframes sheet-fade { from { opacity: 0; } to { opacity: 1; } }
-  @keyframes sheet-up { from { transform: translateY(26px); opacity: .6; } to { transform: none; opacity: 1; } }
-}
+/* [内测版] 切换不做动画，避免低端机掉帧 */
 
 </style>
 </head>
@@ -12755,9 +12742,6 @@ Object.assign(FNLOG_I18N, {
       element.dispatchEvent(new Event('input', { bubbles: true }));
       element.dispatchEvent(new Event('change', { bubbles: true }));
     });
-    if (session.tab && typeof app.switchTab === 'function') {
-      try { app.switchTab(session.tab); } catch (_) { /* ignore */ }
-    }
   };
 
   /* ================= 图像导出 ================= */
@@ -14080,8 +14064,26 @@ Object.assign(FNLOG_I18N, {
     setCalcMode((event.detail && event.detail.tab) || activeTab());
   });
 
-  document.getElementById('calcSegCalc')?.addEventListener('click', () => switchTab('calc'));
-  document.getElementById('calcSegGraph')?.addEventListener('click', () => switchTab('graph'));
+  const setFx = (on) => {
+    panel.classList.toggle('fx-open', on);
+    const calcBtn = document.getElementById('calcSegCalc');
+    const funcBtn = document.getElementById('calcSegGraph');
+    if (calcBtn) {
+      calcBtn.classList.toggle('is-active', !on);
+      calcBtn.setAttribute('aria-selected', String(!on));
+    }
+    if (funcBtn) {
+      funcBtn.classList.toggle('is-active', on);
+      funcBtn.setAttribute('aria-selected', String(on));
+    }
+    if (fx) {
+      fx.classList.toggle('is-active', on);
+      fx.setAttribute('aria-pressed', String(on));
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+  document.getElementById('calcSegCalc')?.addEventListener('click', () => setFx(false));
+  document.getElementById('calcSegGraph')?.addEventListener('click', () => setFx(true));
   document.getElementById('calcSettings')?.addEventListener('click', () => {
     const trigger = document.getElementById('themeTrigger');
     if (trigger) trigger.click();
@@ -14092,12 +14094,7 @@ Object.assign(FNLOG_I18N, {
   });
 
   const fx = document.getElementById('calcFxBtn');
-  fx?.addEventListener('click', () => {
-    const on = panel.classList.toggle('fx-open');
-    fx.classList.toggle('is-active', on);
-    fx.setAttribute('aria-pressed', String(on));
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  });
+  fx?.addEventListener('click', () => setFx(!panel.classList.contains('fx-open')));
 
   const MODULES = [
     ['calc', '计算'],
@@ -14201,13 +14198,6 @@ Object.assign(FNLOG_I18N, {
     const tab = (event.detail && event.detail.tab) || activeTab();
     const title = document.getElementById('appTopbarTitle');
     if (title && TITLES[tab]) title.textContent = TITLES[tab];
-    const panel = document.getElementById(`panel-${tab}`);
-    if (panel) {
-      panel.classList.remove('panel-enter');
-      void panel.offsetWidth;
-      panel.classList.add('panel-enter');
-      window.setTimeout(() => panel.classList.remove('panel-enter'), 260);
-    }
   });
   document.getElementById('calcSheetClose')?.addEventListener('click', closeSheet);
   sheet?.addEventListener('click', (event) => { if (event.target === sheet) closeSheet(); });
