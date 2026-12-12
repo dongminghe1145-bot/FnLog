@@ -2620,8 +2620,8 @@
     border-radius: 12px;
     background: var(--glass);
     box-shadow: var(--shadow-soft);
-    backdrop-filter: blur(20px) saturate(140%);
-    -webkit-backdrop-filter: blur(20px) saturate(140%);
+    backdrop-filter: blur(12px) saturate(120%);
+    -webkit-backdrop-filter: blur(12px) saturate(120%);
   }
   .tool-btn { color: var(--muted); border-radius: 8px; }
   .tool-btn:hover { color: var(--ink); background: var(--fill); }
@@ -2809,8 +2809,8 @@
     place-items: center;
     padding: 20px;
     background: var(--backdrop);
-    backdrop-filter: blur(22px) saturate(120%);
-    -webkit-backdrop-filter: blur(22px) saturate(120%);
+    backdrop-filter: blur(12px) saturate(110%);
+    -webkit-backdrop-filter: blur(12px) saturate(110%);
   }
   .theme-sheet-backdrop[hidden] { display: none !important; }
   .theme-sheet {
@@ -3535,8 +3535,8 @@ html.sheet-open, body.sheet-open { overflow: hidden !important; height: 100%; }
 /* 模块面板 */
 .calc-sheet-backdrop {
   position: fixed; inset: 0; z-index: 150;
-  -webkit-backdrop-filter: blur(22px) saturate(120%);
-  backdrop-filter: blur(22px) saturate(120%);
+  -webkit-backdrop-filter: blur(12px) saturate(110%);
+  backdrop-filter: blur(12px) saturate(110%);
   display: grid; place-items: end center;
   background: rgba(0, 0, 0, .45);
 }
@@ -12353,8 +12353,8 @@ Object.assign(FNLOG_I18N, {
     width: min(420px, 100%); padding: 24px;
     border: 1px solid var(--glass-border); border-radius: 18px;
     color: var(--ink); background: var(--glass);
-    -webkit-backdrop-filter: blur(20px) saturate(140%);
-    backdrop-filter: blur(20px) saturate(140%);
+    -webkit-backdrop-filter: blur(12px) saturate(120%);
+    backdrop-filter: blur(12px) saturate(120%);
     box-shadow: var(--shadow);
   }
   .onboard-step {
@@ -13216,9 +13216,9 @@ Object.assign(FNLOG_I18N, {
     display: grid;
     place-items: center;
     padding: 20px;
-    background: rgba(0, 0, 0, .10);
-    -webkit-backdrop-filter: blur(16px) saturate(110%);
-    backdrop-filter: blur(16px) saturate(110%);
+    background: rgba(0, 0, 0, .12);
+    -webkit-backdrop-filter: blur(10px) saturate(110%);
+    backdrop-filter: blur(10px) saturate(110%);
     opacity: 0;
     transition: opacity .18s ease;
   }
@@ -13233,8 +13233,8 @@ Object.assign(FNLOG_I18N, {
     color: var(--ink);
     background: rgba(24, 24, 26, .58);
     box-shadow: var(--shadow);
-    -webkit-backdrop-filter: blur(20px) saturate(140%);
-    backdrop-filter: blur(20px) saturate(140%);
+    -webkit-backdrop-filter: blur(12px) saturate(120%);
+    backdrop-filter: blur(12px) saturate(120%);
     transform: translateY(10px) scale(.98);
     transition: transform .2s cubic-bezier(.22, 1, .36, 1);
   }
