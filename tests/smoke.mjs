@@ -84,7 +84,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 1000
   if (scrollWidth > innerWidth) throw new Error(`horizontal overflow ${scrollWidth} > ${innerWidth}`);
 
   const version = await page.textContent('.version-tag');
-  if (!version.includes('Beta 3.2')) throw new Error(`unexpected version tag: ${version}`);
+  if (!version.includes('Beta 4.0')) throw new Error(`unexpected version tag: ${version}`);
 
   await go('convert');
   await page.click('#convertTabRate');
@@ -134,9 +134,9 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 1000
   // [Beta-3.2] 函数小功能
   const toolCount = await page.$$eval('.fn-tool-btn', (els) => els.length);
   if (toolCount !== 3) throw new Error(`function tools missing: ${toolCount}`);
-  await page.click('#fnTable');
+  await page.click('#fnTableOpen');
   await page.waitForTimeout(250);
-  const tableRows = await page.$$eval('#fnTable tr', (els) => els.length);
+  const tableRows = await page.$$eval('#fnTableGrid tr', (els) => els.length);
   if (tableRows < 2) throw new Error(`value table empty: ${tableRows}`);
   await page.click('#fnTableDone');
   await page.waitForTimeout(200);

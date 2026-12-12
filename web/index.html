@@ -3627,7 +3627,7 @@ html.theme-light .fn-key { border-color: rgba(0, 0, 0, .18); }
     </div>
     <div class="top-meta">
       <div class="live-pill"><span class="live-dot" aria-hidden="true"></span><span>本地运算</span></div>
-      <span class="version-tag">VERSION / Beta 3.2</span>
+      <span class="version-tag">VERSION / Beta 4.0</span>
       <button type="button" class="theme-trigger" id="themeTrigger" aria-label="外观设置" aria-haspopup="dialog" aria-expanded="false">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-2.83 2.83-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 .6 1.7 1.7 0 0 0-.4 1.1V21h-4v-.09a1.7 1.7 0 0 0-1.1-1.6 1.7 1.7 0 0 0-1.88.34l-.06.06-2.83-2.83.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-.6-1 1.7 1.7 0 0 0-1.1-.4H3v-4h.09a1.7 1.7 0 0 0 1.6-1.1 1.7 1.7 0 0 0-.34-1.88l-.06-.06 2.83-2.83.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-.6 1.7 1.7 0 0 0 .4-1.1V3h4v.09a1.7 1.7 0 0 0 1.1 1.6 1.7 1.7 0 0 0 1.88-.34l.06-.06 2.83 2.83-.06.06A1.7 1.7 0 0 0 19.4 9c.16.35.38.68.66.96.28.28.61.5.96.66H21v4h-.09a1.7 1.7 0 0 0-1.51 1.38Z"/></svg>
       </button>
@@ -4921,6 +4921,33 @@ html.theme-light .fn-key { border-color: rgba(0, 0, 0, .18); }
     return dependsOnVariable(node, 'k') || dependsOnVariable(node, 'b');
   }
 
+  // [BUGFIX] Custom functions must not smuggle x/k/b/Ans past module checks.
+  function dependsOnVariableDeep(node, name, visited = new Set()) {
+    if (!node) return false;
+    if (dependsOnVariable(node, name)) return true;
+    const walk = (current) => {
+      if (!current) return false;
+      if (current.t === 'un' || current.t === 'post') return walk(current.a);
+      if (current.t === 'bin') return walk(current.a) || walk(current.b);
+      if (current.t === 'call') {
+        if (walk(current.a)) return true;
+        const custom = envFunctions()[current.fn];
+        if (custom && !visited.has(current.fn)) {
+          const next = new Set(visited);
+          next.add(current.fn);
+          try {
+            return dependsOnVariableDeep(parseExpression(String(custom.body || '')), name, next);
+          } catch (_) { return false; }
+        }
+      }
+      return false;
+    };
+    return walk(node);
+  }
+  const dependsOnXDeep = (node) => dependsOnVariableDeep(node, 'x');
+  const dependsOnParameterDeep = (node) =>
+    dependsOnVariableDeep(node, 'k') || dependsOnVariableDeep(node, 'b');
+
   function factorial(value) {
     if (!Number.isInteger(value) || value < 0 || value > 170) return NaN;
     let result = 1;
@@ -5228,7 +5255,7 @@ html.theme-light .fn-key { border-color: rgba(0, 0, 0, .18); }
           }
           break;
         case '*':
-          if (isNum(left, 0) || isNum(right, 0)) return NUM_ZERO;
+          if ((isNum(left, 0) && right.t === 'num') || (isNum(right, 0) && left.t === 'num')) return NUM_ZERO;
           if (isNum(left, 1)) return right;
           if (isNum(right, 1)) return left;
           if (isNum(left, -1)) return simplifyNode(unNode(right));
@@ -5316,6 +5343,10 @@ html.theme-light .fn-key { border-color: rgba(0, 0, 0, .18); }
       if (node.op === '^') {
         const baseDepends = dependsOnX(node.a);
         const expDepends = dependsOnX(node.b);
+        if (isNum(node.a, 0) && expDepends) {
+          // 0^x is identically 0 for x>0; derivative display is domain-guarded.
+          return NUM_ZERO;
+        }
         if (!baseDepends) {
           return binNode('*',
             binNode('*', node, callNode('ln', node.a)),
@@ -5499,11 +5530,14 @@ html.theme-light .fn-key { border-color: rgba(0, 0, 0, .18); }
     function computeCalculatorValue(expression) {
       // [FIX] 计算器启用百分比上下文，并把定义域错误转成可见提示。
       const ast = parseExpression(expression, { calculatorPercent: true });
-      if (dependsOnX(ast)) {
+      if (dependsOnXDeep(ast)) {
         throw new MathError('计算器不支持变量 x，请到“函数图像”中使用');
       }
-      if (dependsOnParameter(ast)) {
+      if (dependsOnParameterDeep(ast)) {
         throw new MathError('计算器不支持参数 k / b，请到“函数图像”中使用');
+      }
+      if (!hasAnswer && dependsOnVariableDeep(ast, 'ans')) {
+        throw new MathError('还没有上一个答案（Ans）');
       }
       return evaluateAst(ast, 0, {
         angle,
@@ -5522,7 +5556,7 @@ html.theme-light .fn-key { border-color: rgba(0, 0, 0, .18); }
       }
       try {
         const value = computeCalculatorValue(raw);
-        if (Number.isNaN(value)) {
+        if (!Number.isFinite(value)) {
           resultEl.textContent = '—';
           setResultClasses(['is-pending']);
         } else {
@@ -5550,7 +5584,11 @@ html.theme-light .fn-key { border-color: rgba(0, 0, 0, .18); }
         pinned: !!(previous && previous.pinned),
         fav: !!(previous && previous.fav)
       });
-      history = history.slice(0, HISTORY_LIMIT);
+      if (history.length > HISTORY_LIMIT) {
+        const pinned = history.filter((item) => item.pinned);
+        const unpinned = history.filter((item) => !item.pinned);
+        history = pinned.concat(unpinned.slice(0, Math.max(0, HISTORY_LIMIT - pinned.length)));
+      }
       // [FIX] 历史持久化：不仅内存渲染，也写入 localStorage。
       writeStorage(HISTORY_KEY, history);
       renderHistory();
@@ -5678,6 +5716,7 @@ html.theme-light .fn-key { border-color: rgba(0, 0, 0, .18); }
     function insertText(text) {
       if (!text) return;
       let value = inputEl.value;
+      let caret = value.length;
 
       if (lastEvaluated) {
         if (/^[+\-−×÷*/^!%]/.test(text)) {
@@ -5685,18 +5724,30 @@ html.theme-light .fn-key { border-color: rgba(0, 0, 0, .18); }
         } else {
           value = text;
         }
+        caret = value.length;
         lastEvaluated = false;
       } else {
-        if (/^[+\-−×÷*/^]/.test(text) && /[+\-−×÷*/^]\s*$/.test(value)) {
-          value = value.replace(/[+\-−×÷*/^]\s*$/, '');
+        const start = inputEl.selectionStart == null ? value.length : inputEl.selectionStart;
+        const end = inputEl.selectionEnd == null ? start : inputEl.selectionEnd;
+        let before = value.slice(0, start);
+        const after = value.slice(end);
+        const isOperator = /^[+\-−×÷*/^]$/.test(text);
+        const isMinus = text === '-' || text === '−';
+        // [BUGFIX] 2×−3 is valid: do not replace × with −. Only replace a
+        // trailing operator for a non-minus operator, or for a second minus.
+        if (isOperator && /[+\-−×÷*/^]\s*$/.test(before) &&
+            (!isMinus || /[+\-−]\s*$/.test(before))) {
+          before = before.replace(/[+\-−×÷*/^]\s*$/, '');
         }
-        value += text;
+        value = before + text + after;
+        caret = before.length + text.length;
       }
 
       inputEl.value = value.slice(0, inputEl.maxLength);
       lastEvaluated = false;
       updatePreview();
-      moveCaretToEnd();
+      try { inputEl.setSelectionRange(Math.min(caret, inputEl.value.length), Math.min(caret, inputEl.value.length)); } catch (_) {}
+      inputEl.scrollLeft = inputEl.scrollWidth;
     }
 
     function clearAll() {
@@ -5713,10 +5764,14 @@ html.theme-light .fn-key { border-color: rgba(0, 0, 0, .18); }
         updatePreview();
         return;
       }
-      inputEl.value = inputEl.value.slice(0, -1);
+      const start = inputEl.selectionStart == null ? inputEl.value.length : inputEl.selectionStart;
+      const end = inputEl.selectionEnd == null ? start : inputEl.selectionEnd;
+      if (start === end && start === 0) return;
+      const deleteFrom = start === end ? start - 1 : start;
+      inputEl.value = inputEl.value.slice(0, deleteFrom) + inputEl.value.slice(end);
       lastEvaluated = false;
       updatePreview();
-      moveCaretToEnd();
+      try { inputEl.setSelectionRange(deleteFrom, deleteFrom); } catch (_) {}
     }
 
     function showCalcError(error) {
@@ -6296,7 +6351,7 @@ html.theme-light .fn-key { border-color: rgba(0, 0, 0, .18); }
         themeVar('--curve-3', '#ff9f0a')
       ];
       state.curves.forEach((curve, index) => {
-        curve.color = CURVE_COLORS[index] || CURVE_COLORS[0];
+        if (!curve.customColor) curve.color = CURVE_COLORS[index] || CURVE_COLORS[0];
       });
       TEMPLATES.heart.color = themeVar('--template-heart', '#ff375f');
       TEMPLATES.rose.color = themeVar('--template-rose', '#ff9f0a');
@@ -6381,6 +6436,9 @@ html.theme-light .fn-key { border-color: rgba(0, 0, 0, .18); }
       }
       try {
         const ast = parseExpression(source);
+        if (dependsOnVariableDeep(ast, 'ans')) {
+          throw new MathError('函数图像不支持 Ans，请改用具体数值或变量');
+        }
         curve.ast = ast;
         curve.hasK = dependsOnVariable(ast, 'k');
         curve.hasB = dependsOnVariable(ast, 'b');
@@ -6635,6 +6693,8 @@ html.theme-light .fn-key { border-color: rgba(0, 0, 0, .18); }
         return false;
       };
 
+      let nextK = null;
+      let nextB = null;
       if (state.hasK) {
         const minRaw = paramKMin ? paramKMin.value.trim() : '';
         const maxRaw = paramKMax ? paramKMax.value.trim() : '';
@@ -6650,9 +6710,7 @@ html.theme-light .fn-key { border-color: rgba(0, 0, 0, .18); }
         if (count > MAX_K_CURVES) {
           return fail(`k 范围内最多绘制 ${MAX_K_CURVES} 条曲线，请增大步长`);
         }
-        state.kMin = min;
-        state.kMax = max;
-        state.kStep = step;
+        nextK = { min, max, step };
       }
 
       if (state.hasB) {
@@ -6660,9 +6718,15 @@ html.theme-light .fn-key { border-color: rgba(0, 0, 0, .18); }
         if (!bRaw) return fail('请填写 b 的值');
         const bValue = Number(bRaw);
         if (!Number.isFinite(bValue)) return fail('b 必须是有效数字');
-        state.parameterB = bValue;
+        nextB = bValue;
       }
 
+      if (nextK) {
+        state.kMin = nextK.min;
+        state.kMax = nextK.max;
+        state.kStep = nextK.step;
+      }
+      if (nextB !== null) state.parameterB = nextB;
       if (state.hasK) {
         state.kActive = snapActiveK(clamp(state.kActive, state.kMin, state.kMax));
         state.kValues = buildKValues();
@@ -7225,6 +7289,28 @@ html.theme-light .fn-key { border-color: rgba(0, 0, 0, .18); }
           prevX = x; prevY = y;
         }
       });
+      // [BUGFIX] Tangent roots such as (x-0.1)^2 have no sign change.
+      curves.forEach((curve) => {
+        let p2 = null, p1 = null;
+        for (let i = 0; i <= N; i += 1) {
+          const x = x0 + ((x1 - x0) * i) / N;
+          const y = safeEvaluate(curve.ast, x);
+          const cur = Number.isFinite(y) ? { x, a: Math.abs(y) } : null;
+          if (p2 && p1 && cur && p1.a <= p2.a && p1.a <= cur.a && p1.a < 0.05) {
+            let lo = p2.x, hi = cur.x;
+            for (let k = 0; k < 48; k += 1) {
+              const m1 = lo + (hi - lo) / 3, m2 = hi - (hi - lo) / 3;
+              const v1 = Math.abs(safeEvaluate(curve.ast, m1));
+              const v2 = Math.abs(safeEvaluate(curve.ast, m2));
+              if (!Number.isFinite(v1) || !Number.isFinite(v2)) break;
+              if (v1 <= v2) hi = m2; else lo = m1;
+            }
+            const root = (lo + hi) / 2;
+            if (Math.abs(safeEvaluate(curve.ast, root)) < 1e-7) zeros.push({ x: root, color: curve.color });
+          }
+          p2 = p1; p1 = cur;
+        }
+      });
       const unique = [];
       zeros.forEach((point) => {
         if (!unique.some((other) => Math.abs(other.x - point.x) < 1e-4)) unique.push(point);
@@ -7481,6 +7567,13 @@ html.theme-light .fn-key { border-color: rgba(0, 0, 0, .18); }
       const y = safeEvaluate(state.ast, state.x0);
       fx0El.textContent = formatNumber(y, 8);
       fx0El.title = formatNumber(y, 12);
+      if (!Number.isFinite(y)) {
+        dfx0El.textContent = '—';
+        dfx0El.title = '该点不在函数定义域内';
+        tangentEq.textContent = '切线：该点不在函数定义域内';
+        tangentLegend.hidden = true;
+        return;
+      }
 
       // [FIX] v1.2: |x| at 0, floor at jumps, etc. must not report a derivative.
       if (Number.isFinite(y) && isNondifferentiableAt(state.ast, state.x0)) {
@@ -7588,7 +7681,7 @@ html.theme-light .fn-key { border-color: rgba(0, 0, 0, .18); }
       if (!state.w || !state.h || state.artTemplate) return;
       const x = fromScreenX(px);
       state.traceX = x;
-      if (x0Input) x0Input.value = formatNumber(x, 6).replace('−', '-');
+      if (x0Input) x0Input.value = formatNumber(x, 12).replace('−', '-');
       updatePointDisplays();
       scheduleDraw();
     }
@@ -7925,6 +8018,7 @@ html.theme-light .fn-key { border-color: rgba(0, 0, 0, .18); }
         if (!curve) return;
         if (!/^#[0-9a-fA-F]{6}$/.test(String(color))) return;
         curve.color = color;
+        curve.customColor = true;
         renderCurveControls();
         scheduleDraw();
       },
@@ -7932,7 +8026,7 @@ html.theme-light .fn-key { border-color: rgba(0, 0, 0, .18); }
         const curve = state.curves[index];
         if (!curve || !curve.ast) return null;
         try {
-          const y = evaluateAst(curve.ast, Number(x));
+          const y = safeEvaluate(curve.ast, Number(x));
           return Number.isFinite(y) ? y : null;
         } catch (_) {
           return null;
@@ -8081,7 +8175,7 @@ html.theme-light .fn-key { border-color: rgba(0, 0, 0, .18); }
       if (pieces.length > 2) throw new MathError('数值中只能有一个小数点');
       const integerDigits = pieces[0] || '0';
       const fractionDigits = pieces[1] || '';
-      if (!integerDigits && !fractionDigits) throw new MathError('请输入有效的数值');
+      if (!pieces[0] && !fractionDigits) throw new MathError('请输入有效的数值');
       if (integerDigits.length + fractionDigits.length > 90) throw new MathError('数值太长，请控制在 90 位以内');
 
       const bigBase = BigInt(base);
@@ -8186,7 +8280,7 @@ html.theme-light .fn-key { border-color: rgba(0, 0, 0, .18); }
 
         baseSideValue.textContent = normalized.toUpperCase();
         baseSideValue.title = normalized.toUpperCase();
-        const integerDigits = parsed.integer.toString().length;
+        const integerDigits = parsed.integerDigits.length;
         const fractionDigits = parsed.fractionDigits.length;
         baseSideMeta.textContent =
           `${base} 进制 · 整数 ${integerDigits} 位${fractionDigits ? ` · 小数 ${fractionDigits} 位` : ' · 无小数'}`;
@@ -8259,7 +8353,7 @@ html.theme-light .fn-key { border-color: rgba(0, 0, 0, .18); }
         const value = Number(cached.rates[currency.code]);
         if (Number.isFinite(value) && value > 0) valid[currency.code] = value;
       });
-      if (valid.CNY && Object.keys(valid).length >= 2) {
+      if (valid.CNY && Object.keys(valid).length === CURRENCIES.length) {
         rateState.rates = { ...demoRates, ...valid };
         rateState.online = true;
         rateState.cached = true;
@@ -8321,6 +8415,13 @@ html.theme-light .fn-key { border-color: rgba(0, 0, 0, .18); }
 
       const pairRate = fromRate / toRate;
       const converted = amount * pairRate;
+      if (!Number.isFinite(pairRate) || !Number.isFinite(converted)) {
+        rateResult.textContent = '—';
+        rateResultCode.textContent = to;
+        rateEquation.textContent = '—';
+        rateError.textContent = '换算结果超出可表示范围';
+        return;
+      }
       rateResult.textContent = formatMoney(converted);
       rateResult.title = formatMoney(converted);
       rateResultCode.textContent = to;
@@ -8358,10 +8459,13 @@ html.theme-light .fn-key { border-color: rgba(0, 0, 0, .18); }
         options.signal = controller.signal;
         timeout = window.setTimeout(() => controller.abort(), 5500);
       }
-      return fetch(endpoint, options).then((response) => {
-        if (timeout) window.clearTimeout(timeout);
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        return response.json();
+      return fetch(endpoint, options).then(async (response) => {
+        try {
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          return await response.json();
+        } finally {
+          if (timeout) window.clearTimeout(timeout);
+        }
       }, (error) => {
         if (timeout) window.clearTimeout(timeout);
         throw error;
@@ -8397,9 +8501,14 @@ html.theme-light .fn-key { border-color: rgba(0, 0, 0, .18); }
       const useNative = !!(window.FnLogAndroid && typeof window.FnLogAndroid.fetchRates === 'function');
       const request = useNative ? requestRatesViaNative(endpoint) : requestRatesViaFetch(endpoint);
       return request.then((payload) => {
-        if (!payload || !payload.rates || typeof payload.rates !== 'object') {
+        if (!payload || !payload.rates || typeof payload.rates !== 'object' || Array.isArray(payload.rates)) {
           throw new Error('接口返回格式异常');
         }
+        const complete = CURRENCIES.every((currency) => {
+          const value = Number(payload.rates[currency.code]);
+          return Number.isFinite(value) && value > 0;
+        });
+        if (!complete) throw new Error('接口返回的币种不完整');
         return payload;
       });
     }
@@ -8428,7 +8537,7 @@ html.theme-light .fn-key { border-color: rgba(0, 0, 0, .18); }
           throw new Error('接口缺少人民币基准汇率');
         }
 
-        const nextRates = { ...rateState.rates, CNY: 1 };
+        const nextRates = { CNY: 1 };
         let updatedCount = 0;
         CURRENCIES.forEach((currency) => {
           if (currency.code === 'CNY') return;
@@ -8620,8 +8729,11 @@ html.theme-light .fn-key { border-color: rgba(0, 0, 0, .18); }
     function parseCoefficient(raw, description) {
       if (!raw) throw new MathError(`${description}不能为空`);
       const ast = parseExpression(raw);
-      if (dependsOnX(ast)) throw new MathError(`${description}中不能出现变量 x`);
-      if (dependsOnParameter(ast)) throw new MathError(`${description}中不能出现参数 k / b`);
+      if (dependsOnXDeep(ast)) throw new MathError(`${description}中不能出现变量 x`);
+      if (dependsOnParameterDeep(ast)) throw new MathError(`${description}中不能出现参数 k / b`);
+      if (dependsOnVariableDeep(ast, 'ans') || dependsOnVariableDeep(ast, 'y') || dependsOnVariableDeep(ast, 'z')) {
+        throw new MathError(`${description}中不能出现 Ans / y / z`);
+      }
       const value = evaluateAst(ast, 0, { angle: 'rad' });
       if (!Number.isFinite(value)) throw new MathError(`${description}无法计算`);
       return value;
@@ -8751,6 +8863,12 @@ html.theme-light .fn-key { border-color: rgba(0, 0, 0, .18); }
       }
 
       const result = gaussianSolve(matrix);
+      if (!result.singular && (!Array.isArray(result.solution) || !result.solution.every(Number.isFinite))) {
+        hasResult = false;
+        errorEl.textContent = '解超出可表示范围，请检查系数尺度';
+        showEmptySolution('系数尺度导致结果溢出，请调整后重新求解', '超出范围');
+        return;
+      }
       if (result.singular) {
         hasResult = true;
         renderSingular(matrix, result.determinant);
@@ -8879,9 +8997,9 @@ html.theme-light .fn-key { border-color: rgba(0, 0, 0, .18); }
 
     function syncInkButtons() {
       const hasInk = state.strokes.length > 0;
-      undoStrokeButton.disabled = !hasInk;
-      clearInkButton.disabled = !hasInk;
-      recognizeButton.disabled = !hasInk;
+      undoStrokeButton.disabled = !hasInk || state.drawing;
+      clearInkButton.disabled = !hasInk || state.drawing;
+      recognizeButton.disabled = !hasInk || state.drawing;
       placeholder.classList.toggle('is-hidden', hasInk);
     }
 
@@ -8898,6 +9016,11 @@ html.theme-light .fn-key { border-color: rgba(0, 0, 0, .18); }
       const rect = board.getBoundingClientRect();
       if (rect.width < 20 || rect.height < 20) return false;
       const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+      if (state.w > 0 && state.h > 0 && (Math.abs(state.w - rect.width) > 0.5 || Math.abs(state.h - rect.height) > 0.5)) {
+        const sx = rect.width / state.w;
+        const sy = rect.height / state.h;
+        state.strokes.forEach((stroke) => stroke.forEach((point) => { point.x *= sx; point.y *= sy; }));
+      }
       state.w = rect.width;
       state.h = rect.height;
       state.dpr = dpr;
@@ -8998,17 +9121,19 @@ html.theme-light .fn-key { border-color: rgba(0, 0, 0, .18); }
       if (cancelled && state.strokes.length) {
         state.strokes.pop();
         redrawInk();
-        syncInkButtons();
       }
+      syncInkButtons();
     }
 
     canvas.addEventListener('pointerup', (event) => finishStroke(event, false));
     canvas.addEventListener('pointercancel', (event) => finishStroke(event, true));
 
     function clearInk({ silent = false } = {}) {
+      if (state.drawing) return;
       state.strokes = [];
       state.currentStroke = null;
       state.drawing = false;
+      state.activePointerId = null;
       if (state.w && state.h) {
         ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
         ctx.clearRect(0, 0, state.w, state.h);
@@ -9018,7 +9143,7 @@ html.theme-light .fn-key { border-color: rgba(0, 0, 0, .18); }
     }
 
     undoStrokeButton.addEventListener('click', () => {
-      if (!state.strokes.length) return;
+      if (!state.strokes.length || state.drawing) return;
       state.strokes.pop();
       redrawInk();
       syncInkButtons();
@@ -9586,7 +9711,7 @@ html.theme-light .fn-key { border-color: rgba(0, 0, 0, .18); }
             else if (Math.abs(dy) > Math.abs(dx) * 2.2) vertical += 1;
             else if (Math.abs(dx) > 12 && Math.abs(dy) > 12) {
               diagonal += 1;
-              diagonalDirections.push(Math.sign(dx));
+              diagonalDirections.push(Math.sign(dx * dy));
             }
           }
           const localWidth = maxX - minX;
@@ -9658,11 +9783,15 @@ html.theme-light .fn-key { border-color: rgba(0, 0, 0, .18); }
         if (scores[char] !== undefined) scores[char] = Math.max(0, scores[char] - amount);
       };
 
-      const tinyDot = metrics.maxDimension < 14 && metrics.strokeCount <= 1;
-      if (tinyDot) {
+      const boardScale = Math.max(state.w || 0, state.h || 0, 1);
+      const dotLike = metrics.strokeCount <= 1 &&
+        metrics.maxDimension <= Math.max(18, boardScale * 0.09) &&
+        metrics.width <= Math.max(18, metrics.height * 1.8) &&
+        metrics.height <= Math.max(18, metrics.width * 1.8);
+      if (dotLike) {
         scores['.'] = Math.max(scores['.'] || 0, 0.9);
-      } else {
-        delete scores['.'];
+      } else if (metrics.maxDimension > Math.max(28, boardScale * 0.16)) {
+        damp('.', 0.35);
       }
       if (metrics.width > Math.max(24, metrics.height * 2.8)) boost('−', 0.26);
       if (metrics.height > Math.max(30, metrics.width * 2.5)) boost('1', 0.12);
@@ -9788,6 +9917,7 @@ html.theme-light .fn-key { border-color: rgba(0, 0, 0, .18); }
     }
 
     recognizeButton.addEventListener('click', () => {
+      if (state.drawing) return;
       if (!state.strokes.length) {
         showToast('先在板上写一个字符');
         return;
@@ -10091,8 +10221,8 @@ html.theme-light .fn-key { border-color: rgba(0, 0, 0, .18); }
       // 计算变量值：按输入顺序，可引用前面的变量和任意已声明函数。
       defs.filter((item) => item.kind === 'value').forEach((item) => {
         const ast = parseExpression(item.expression);
-        if (dependsOnX(ast) || dependsOnParameter(ast)) {
-          throw new MathError(`第 ${item.line} 行：变量值不能包含 x / k / b`);
+        if (dependsOnXDeep(ast) || dependsOnParameterDeep(ast) || dependsOnVariableDeep(ast, 'ans')) {
+          throw new MathError(`第 ${item.line} 行：变量值不能包含 x / k / b / Ans`);
         }
         const value = evaluateAst(ast, 0, { angle: 'rad', throwDomainErrors: true });
         if (!Number.isFinite(value)) throw new MathError(`第 ${item.line} 行：变量值无法计算`);
@@ -10102,8 +10232,8 @@ html.theme-light .fn-key { border-color: rgba(0, 0, 0, .18); }
       // 函数体语法校验；x 是唯一形参，k/b 留给图像参数，不混入函数体。
       defs.filter((item) => item.kind === 'function').forEach((item) => {
         const ast = parseExpression(item.body);
-        if (dependsOnParameter(ast)) {
-          throw new MathError(`第 ${item.line} 行：自定义函数体不能使用 k / b`);
+        if (dependsOnParameterDeep(ast) || dependsOnVariableDeep(ast, 'ans')) {
+          throw new MathError(`第 ${item.line} 行：自定义函数体不能使用 k / b / Ans`);
         }
         candidate.functions[item.name] = { param: 'x', body: item.body };
       });
@@ -10138,16 +10268,20 @@ html.theme-light .fn-key { border-color: rgba(0, 0, 0, .18); }
     const source = String(expression || '').trim();
     if (!source) throw new MathError('表达式为空');
     const ast = parseExpression(source);
-    if (!allowX && dependsOnX(ast)) throw new MathError('这里不能出现变量 x');
-    if (dependsOnParameter(ast)) throw new MathError('这里不能出现参数 k / b');
-    return evaluateAst(ast, 0, { angle, throwDomainErrors: true });
+    if (!allowX && dependsOnXDeep(ast)) throw new MathError('这里不能出现变量 x');
+    if (dependsOnParameterDeep(ast)) throw new MathError('这里不能出现参数 k / b');
+    if (dependsOnVariableDeep(ast, 'ans')) throw new MathError('这里不能出现 Ans');
+    const value = evaluateAst(ast, 0, { angle, throwDomainErrors: true });
+    if (!Number.isFinite(value)) throw new MathError('数值超出可表示范围');
+    return value;
   }
 
   function createFunctionWithEnv(expression) {
     const source = String(expression || '').trim();
     if (!source) throw new MathError('函数表达式为空');
     const ast = parseExpression(source);
-    if (dependsOnParameter(ast)) throw new MathError('数值求根不能使用 k / b 参数');
+    if (dependsOnParameterDeep(ast)) throw new MathError('数值求根不能使用 k / b 参数');
+    if (dependsOnVariableDeep(ast, 'ans')) throw new MathError('数值求根不能使用 Ans');
     return {
       source,
       ast,
@@ -10170,6 +10304,13 @@ html.theme-light .fn-key { border-color: rgba(0, 0, 0, .18); }
     saveVariables: saveVariableDefinitions,
     evaluateNumber: evaluateNumberWithEnv,
     createFunction: createFunctionWithEnv,
+    validateGraphExpression(expression) {
+      const source = String(expression || '').trim();
+      if (!source) throw new MathError('函数表达式为空');
+      const ast = parseExpression(source);
+      if (dependsOnVariableDeep(ast, 'ans')) throw new MathError('函数图像不支持 Ans');
+      return true;
+    },
     formatNumber,
     notifyStorageFailure,
     showGraphOverlay(payload, { switchTab = true } = {}) {
@@ -10183,17 +10324,62 @@ html.theme-light .fn-key { border-color: rgba(0, 0, 0, .18); }
     getCalculatorApp: () => calcApp
   };
 
-  // [FIX] v1.2 Android 返回键：非计算页先回到计算页；在计算页时通过 APK
-  // 原生桥真正退出，避免只消费历史守卫、需要多按一次返回。
-  window.history.pushState({ mathlabBackGuard: true }, '', window.location.href);
+  // [BUGFIX] Android Back: close the topmost modal first, then tab, then exit.
+  // pushState can throw for file:// in some WebViews, so never let it break boot.
+  const pushBackGuard = () => {
+    try { window.history.pushState({ mathlabBackGuard: true }, '', window.location.href); } catch (_) {}
+  };
+  const visibleOverlay = () => {
+    const selectors = [
+      '.onboard-backdrop', '#fnTableDialog', '#fnDialog', '#calcSheet', '#themeSheet',
+      '.calc-sheet-backdrop', '.theme-sheet-backdrop', '.fn-dialog-backdrop'
+    ];
+    for (const selector of selectors) {
+      const nodes = Array.from(document.querySelectorAll(selector));
+      for (let i = nodes.length - 1; i >= 0; i -= 1) {
+        const node = nodes[i];
+        if (!node.hidden && node.getClientRects().length) return node;
+      }
+    }
+    return null;
+  };
+  const closeTopOverlay = () => {
+    const overlay = visibleOverlay();
+    if (!overlay) return false;
+    if (overlay.classList.contains('onboard-backdrop')) { overlay.remove(); return true; }
+    const close = overlay.querySelector(
+      '#fnTableClose, #fnDialogClose, #calcSheetClose, #themeDone, .fn-dialog-close, [data-close]'
+    );
+    if (close) { close.click(); return true; }
+    overlay.hidden = true;
+    document.body.classList.remove('fn-dialog-open', 'theme-sheet-open', 'sheet-open');
+    document.documentElement.classList.remove('sheet-open');
+    return true;
+  };
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Tab') return;
+    const overlay = visibleOverlay();
+    if (!overlay) return;
+    const focusables = Array.from(overlay.querySelectorAll(
+      'button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'
+    )).filter((node) => !node.hidden && node.getClientRects().length);
+    if (!focusables.length) return;
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault(); last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault(); first.focus();
+    }
+  });
+  pushBackGuard();
   window.addEventListener('popstate', () => {
+    if (closeTopOverlay()) { pushBackGuard(); return; }
     const activeTabButton = document.querySelector('.tab.is-active');
     if (activeTabButton && activeTabButton.dataset.tab !== 'calc') {
       activateTab('calc', { scroll: false });
-      // 补回一个历史状态，确保下一次返回键仍由本逻辑处理。
-      window.history.pushState({ mathlabBackGuard: true }, '', window.location.href);
+      pushBackGuard();
     } else if (window.FnLogAndroid && typeof window.FnLogAndroid.exitApp === 'function') {
-      // APK 内置接口；普通浏览器中不存在，因此不拦截默认行为。
       window.FnLogAndroid.exitApp();
     }
   });
@@ -10256,7 +10442,6 @@ html.theme-light .fn-key { border-color: rgba(0, 0, 0, .18); }
   });
   refreshFromApp();
 })();
-</script>
 </script>
 
 <!-- =========================================================
@@ -10326,6 +10511,8 @@ html.theme-light .fn-key { border-color: rgba(0, 0, 0, .18); }
   let countdownInputs = { h: 0, m: 5, s: 0 };
   let laps = [];
   let lapLastTotal = 0;
+  let nextLapIndex = 1;
+  let phaseStartedDurationMs = 25 * 60000;
   let ticker = 0;
   let pendingMode = '';
   let pendingUntil = 0;
@@ -10469,6 +10656,10 @@ html.theme-light .fn-key { border-color: rgba(0, 0, 0, .18); }
       elapsedMs: computedElapsed(),
       countdownInputs,
       config,
+      laps,
+      lapLastTotal,
+      nextLapIndex,
+      phaseStartedDurationMs,
       savedAt: now()
     };
     const ok = writeJSON(STORAGE_KEY, snapshot);
@@ -10612,6 +10803,7 @@ html.theme-light .fn-key { border-color: rgba(0, 0, 0, .18); }
       if (status === 'running') return;
       if (status === 'completed' || status === 'idle' || remainingMs <= 0) {
         remainingMs = phaseDurationMs();
+        phaseStartedDurationMs = remainingMs;
       }
       baseRemainingMs = remainingMs;
       startedAt = now();
@@ -10637,6 +10829,7 @@ html.theme-light .fn-key { border-color: rgba(0, 0, 0, .18); }
         elapsedMs = 0;
         laps = [];
         lapLastTotal = 0;
+        nextLapIndex = 1;
       } else if (status === 'paused') {
         elapsedBeforeMs = elapsedMs;
       }
@@ -10677,6 +10870,7 @@ html.theme-light .fn-key { border-color: rgba(0, 0, 0, .18); }
     if (mode === 'pomodoro') {
       remainingMs = phaseDurationMs();
       baseRemainingMs = remainingMs;
+      phaseStartedDurationMs = remainingMs;
     } else if (mode === 'countdown') {
       remainingMs = countdownTotalMs();
       baseRemainingMs = remainingMs;
@@ -10685,6 +10879,7 @@ html.theme-light .fn-key { border-color: rgba(0, 0, 0, .18); }
       elapsedMs = 0;
       laps = [];
       lapLastTotal = 0;
+      nextLapIndex = 1;
       renderLaps();
     }
     persist();
@@ -10695,9 +10890,15 @@ html.theme-light .fn-key { border-color: rgba(0, 0, 0, .18); }
     status = 'idle';
     startedAt = 0;
     pausedAt = 0;
-    phase = phase === 'focus' ? 'short' : 'focus';
+    if (phase === 'focus') {
+      cycleCount += 1;
+      phase = cycleCount % 4 === 0 ? 'long' : 'short';
+    } else {
+      phase = 'focus';
+    }
     remainingMs = phaseDurationMs();
     baseRemainingMs = remainingMs;
+    phaseStartedDurationMs = remainingMs;
     persist();
     render({ syncInputs: false });
     app.toast(phase === 'short' ? '已跳到短休息' : phase === 'long' ? '已跳到长休息' : '已跳到专注');
@@ -10726,10 +10927,12 @@ html.theme-light .fn-key { border-color: rgba(0, 0, 0, .18); }
   function addLap() {
     if (mode !== 'stopwatch' || status !== 'running') return;
     const total = computedElapsed();
-    laps.push({ index: laps.length + 1, total, split: total - lapLastTotal });
+    laps.push({ index: nextLapIndex, total, split: total - lapLastTotal });
+    nextLapIndex += 1;
     lapLastTotal = total;
     if (laps.length > 20) laps.shift();
     renderLaps();
+    persist();
   }
   function completePhase() {
     if (status !== 'running') return;
@@ -10745,28 +10948,48 @@ html.theme-light .fn-key { border-color: rgba(0, 0, 0, .18); }
       return;
     }
     if (mode !== 'pomodoro') return;
-    if (phase === 'focus') {
-      // [TIMER 2.0] 跨天后先清零，再累计本次完成，避免午夜完成被重置掉。
-      if (stats.date !== localDateKey()) {
-        stats = { date: localDateKey(), completed: 0, focusMinutes: 0 };
+    // [BUGFIX] Advance from the original deadline, catching up every phase
+    // that elapsed while backgrounded/closed instead of restarting at now().
+    let deadline = startedAt + baseRemainingMs;
+    let transitions = 0;
+    let lastMessage = '';
+    while (deadline <= now() && transitions < 1000) {
+      const completedPhase = phase;
+      const completedAt = new Date(deadline);
+      if (completedPhase === 'focus') {
+        const completedDate = localDateKey(completedAt);
+        if (stats.date === completedDate) {
+          stats.completed += 1;
+          stats.focusMinutes += Math.round(phaseStartedDurationMs / 60000);
+          writeJSON(STATS_KEY, stats);
+        } else if (completedDate === localDateKey()) {
+          stats = {
+            date: completedDate,
+            completed: 1,
+            focusMinutes: Math.round(phaseStartedDurationMs / 60000)
+          };
+          writeJSON(STATS_KEY, stats);
+        }
+        cycleCount += 1;
+        phase = cycleCount % 4 === 0 ? 'long' : 'short';
+        lastMessage = cycleCount % 4 === 0 ? '完成一轮，进入长休息' : '专注结束，进入短休息';
+      } else {
+        phase = 'focus';
+        lastMessage = '休息结束，开始专注';
       }
-      stats.completed += 1;
-      stats.focusMinutes += config.focus;
-      writeJSON(STATS_KEY, stats);
-      cycleCount += 1;
-      phase = cycleCount % 4 === 0 ? 'long' : 'short';
-      notifyDone(cycleCount % 4 === 0 ? '完成一轮，进入长休息' : '专注结束，进入短休息');
-    } else {
-      phase = 'focus';
-      notifyDone('休息结束，开始专注');
+      phaseStartedDurationMs = phaseDurationMs();
+      startedAt = deadline;
+      baseRemainingMs = phaseStartedDurationMs;
+      deadline = startedAt + baseRemainingMs;
+      transitions += 1;
     }
-    remainingMs = phaseDurationMs();
-    baseRemainingMs = remainingMs;
-    startedAt = now();
+    if (!transitions) return;
+    remainingMs = Math.max(0, deadline - now());
     status = 'running';
     persist();
     ensureTicker();
     render({ syncInputs: true });
+    if (lastMessage) notifyDone(lastMessage);
   }
   function tick() {
     if (status !== 'running') { stopTicker(); updateTitle(); return; }
@@ -10784,10 +11007,10 @@ html.theme-light .fn-key { border-color: rgba(0, 0, 0, .18); }
   }
   function switchMode(nextMode) {
     if (!['pomodoro', 'countdown', 'stopwatch'].includes(nextMode) || nextMode === mode) return;
-    if (status === 'running' && !(pendingMode === nextMode && now() < pendingUntil)) {
+    if ((status === 'running' || status === 'paused') && !(pendingMode === nextMode && now() < pendingUntil)) {
       pendingMode = nextMode;
       pendingUntil = now() + 4200;
-      app.toast('另一个计时正在运行；再点一次将停止并切换');
+      app.toast(status === 'paused' ? '当前计时已暂停；再点一次将放弃并切换' : '另一个计时正在运行；再点一次将停止并切换');
       return;
     }
     pendingMode = '';
@@ -10810,6 +11033,7 @@ html.theme-light .fn-key { border-color: rgba(0, 0, 0, .18); }
       elapsedMs = 0;
       laps = [];
       lapLastTotal = 0;
+      nextLapIndex = 1;
       renderLaps();
     }
     persist();
@@ -10831,6 +11055,7 @@ html.theme-light .fn-key { border-color: rgba(0, 0, 0, .18); }
     if (status === 'idle') {
       remainingMs = phaseDurationMs();
       baseRemainingMs = remainingMs;
+      phaseStartedDurationMs = remainingMs;
     }
     syncInputsFromState();
     persist();
@@ -10838,6 +11063,15 @@ html.theme-light .fn-key { border-color: rgba(0, 0, 0, .18); }
   }
   function updateCountdownInputs() {
     if (status === 'running') return;
+    if (status === 'paused' && !(pendingMode === 'countdown-edit' && now() < pendingUntil)) {
+      pendingMode = 'countdown-edit';
+      pendingUntil = now() + 4200;
+      app.toast('倒计时已暂停；再次修改将放弃当前进度');
+      syncInputsFromState();
+      return;
+    }
+    pendingMode = '';
+    pendingUntil = 0;
     const h = clamp(Math.floor(Number(el.countdownHours.value) || 0), 0, 99);
     const m = clamp(Math.floor(Number(el.countdownMinutes.value) || 0), 0, 59);
     const s = clamp(Math.floor(Number(el.countdownSeconds.value) || 0), 0, 59);
@@ -10866,6 +11100,15 @@ html.theme-light .fn-key { border-color: rgba(0, 0, 0, .18); }
       s: clamp(Number(saved.countdownInputs && saved.countdownInputs.s) || 0, 0, 59)
     };
     cycleCount = Number.isFinite(Number(saved.cycleCount)) ? Math.max(0, Math.floor(Number(saved.cycleCount))) : 0;
+    laps = Array.isArray(saved.laps) ? saved.laps.filter((lap) =>
+      lap && Number.isFinite(Number(lap.index)) && Number.isFinite(Number(lap.total)) && Number.isFinite(Number(lap.split))
+    ).slice(-20).map((lap) => ({ index: Math.max(1, Math.floor(Number(lap.index))), total: Math.max(0, Number(lap.total)), split: Math.max(0, Number(lap.split)) })) : [];
+    lapLastTotal = Number.isFinite(Number(saved.lapLastTotal)) ? Math.max(0, Number(saved.lapLastTotal)) : (laps.length ? laps[laps.length - 1].total : 0);
+    nextLapIndex = Number.isFinite(Number(saved.nextLapIndex))
+      ? Math.max(1, Math.floor(Number(saved.nextLapIndex)))
+      : (laps.length ? Math.max(...laps.map((lap) => lap.index)) + 1 : 1);
+    phaseStartedDurationMs = Number.isFinite(Number(saved.phaseStartedDurationMs)) && Number(saved.phaseStartedDurationMs) > 0
+      ? Number(saved.phaseStartedDurationMs) : phaseDurationMs();
     pausedTotalMs = Number.isFinite(Number(saved.pausedDurationMs)) ? Math.max(0, Number(saved.pausedDurationMs)) : 0;
     elapsedBeforeMs = Number.isFinite(Number(saved.elapsedBeforeMs)) ? Math.max(0, Number(saved.elapsedBeforeMs)) : 0;
     elapsedMs = Number.isFinite(Number(saved.elapsedMs)) ? Math.max(0, Number(saved.elapsedMs)) : 0;
@@ -10925,6 +11168,14 @@ html.theme-light .fn-key { border-color: rgba(0, 0, 0, .18); }
     el.countdownQuick.forEach((button) => {
       button.addEventListener('click', () => {
         if (status === 'running') return;
+        if (status === 'paused' && !(pendingMode === 'countdown-quick' && now() < pendingUntil)) {
+          pendingMode = 'countdown-quick';
+          pendingUntil = now() + 4200;
+          app.toast('倒计时已暂停；再点一次将放弃当前进度');
+          return;
+        }
+        pendingMode = '';
+        pendingUntil = 0;
         const minutes = Math.max(1, Math.floor(Number(button.dataset.countdownMin) || 1));
         countdownInputs = { h: 0, m: minutes % 60, s: 0 };
         remainingMs = minutes * 60000;
@@ -10950,6 +11201,7 @@ html.theme-light .fn-key { border-color: rgba(0, 0, 0, .18); }
 
   loadState();
   bindEvents();
+  renderLaps();
   render({ syncInputs: true });
   syncModeUi();
   if (!storageOk) app.notifyStorageFailure();
@@ -10958,7 +11210,6 @@ html.theme-light .fn-key { border-color: rgba(0, 0, 0, .18); }
     tick();
   }
 })();
-</script>
 </script>
 
 <!-- =========================================================
@@ -11034,11 +11285,13 @@ html.theme-light .fn-key { border-color: rgba(0, 0, 0, .18); }
   function descriptiveStats(values) {
     const sorted = values.slice().sort((a, b) => a - b);
     const n = values.length;
-    const sum = values.reduce((acc, value) => acc + value, 0);
-    const mean = sum / n;
+    const scale = Math.max(...values.map((value) => Math.abs(value)), 1);
+    const scaledSum = values.reduce((acc, value) => acc + value / scale, 0);
+    const sum = scaledSum * scale;
+    const mean = (scaledSum / n) * scale;
     const median = n % 2
       ? sorted[(n - 1) / 2]
-      : (sorted[n / 2 - 1] + sorted[n / 2]) / 2;
+      : sorted[n / 2 - 1] / 2 + sorted[n / 2] / 2;
     const counts = new Map();
     values.forEach((value) => counts.set(value, (counts.get(value) || 0) + 1));
     let maxCount = 0;
@@ -11046,7 +11299,11 @@ html.theme-light .fn-key { border-color: rgba(0, 0, 0, .18); }
     const modes = maxCount > 1
       ? Array.from(counts.entries()).filter(([, count]) => count === maxCount).map(([value]) => value).sort((a, b) => a - b)
       : [];
-    const variance = values.reduce((acc, value) => acc + (value - mean) * (value - mean), 0) / n;
+    const scaledVariance = values.reduce((acc, value) => {
+      const d = value / scale - mean / scale;
+      return acc + d * d;
+    }, 0) / n;
+    const variance = scaledVariance * scale * scale;
     return {
       n,
       min: sorted[0],
@@ -11116,21 +11373,26 @@ html.theme-light .fn-key { border-color: rgba(0, 0, 0, .18); }
   }
   function regressionStats(xs, ys) {
     const n = xs.length;
-    const meanX = xs.reduce((a, b) => a + b, 0) / n;
-    const meanY = ys.reduce((a, b) => a + b, 0) / n;
+    const scaleX = Math.max(...xs.map((value) => Math.abs(value)), 1);
+    const scaleY = Math.max(...ys.map((value) => Math.abs(value)), 1);
+    const meanXS = xs.reduce((a, b) => a + b / scaleX, 0) / n;
+    const meanYS = ys.reduce((a, b) => a + b / scaleY, 0) / n;
+    const meanX = meanXS * scaleX;
+    const meanY = meanYS * scaleY;
     let sxx = 0;
     let sxy = 0;
     let syy = 0;
     for (let i = 0; i < n; i += 1) {
-      const dx = xs[i] - meanX;
-      const dy = ys[i] - meanY;
+      const dx = xs[i] / scaleX - meanXS;
+      const dy = ys[i] / scaleY - meanYS;
       sxx += dx * dx;
       sxy += dx * dy;
       syy += dy * dy;
     }
     if (sxx === 0) throw new Error('x 数据必须有差异，不能全部相同');
-    const slope = sxy / sxx;
+    const slope = (sxy / sxx) * (scaleY / scaleX);
     const intercept = meanY - slope * meanX;
+    if (!Number.isFinite(slope) || !Number.isFinite(intercept)) throw new Error('回归结果超出可表示范围');
     const r2 = syy === 0 ? 1 : (sxy * sxy) / (sxx * syy);
     return { slope, intercept, r2: Math.max(0, Math.min(1, r2)), n };
   }
@@ -11182,6 +11444,20 @@ html.theme-light .fn-key { border-color: rgba(0, 0, 0, .18); }
   }
   calcButton.addEventListener('click', runDescriptive);
   regButton.addEventListener('click', runRegression);
+  if (dataArea) dataArea.addEventListener('input', () => {
+    descriptive = null; statsCopyText = ''; setError(errorEl, '');
+    resultsEl.innerHTML = '<div class="stats-empty">数据已修改，请重新计算。</div>';
+    updateCopyState();
+  });
+  [regXArea, regYArea].forEach((area) => {
+    if (!area) return;
+    area.addEventListener('input', () => {
+      regression = null; regCopyText = ''; setError(regError, '');
+      if (regSend) regSend.disabled = true;
+      regResultEl.innerHTML = '<div class="stats-empty">数据已修改，请重新计算。</div>';
+      updateCopyState();
+    });
+  });
   if (copyButton) {
     copyButton.disabled = true;
     copyButton.addEventListener('click', () => copyResults(statsCopyText));
@@ -11208,7 +11484,6 @@ html.theme-light .fn-key { border-color: rgba(0, 0, 0, .18); }
     }
   });
 })();
-</script>
 </script>
 
 <!-- =========================================================
@@ -11318,6 +11593,7 @@ html.theme-light .fn-key { border-color: rgba(0, 0, 0, .18); }
           return;
         }
         const root = -c / b;
+        if (!Number.isFinite(root)) throw new Error('根超出可表示范围');
         quadraticRoots = [{ real: root, imag: 0 }];
         if (quadBadge) quadBadge.textContent = '一次方程';
         quadResult.appendChild(line('方程', 'bx + c = 0'));
@@ -11353,6 +11629,7 @@ html.theme-light .fn-key { border-color: rgba(0, 0, 0, .18); }
         addQuadraticSendButton(quadResult, quadraticRoots);
       } else if (discriminant === 0) {
         const root = -bb / (2 * aa);
+        if (!Number.isFinite(root)) throw new Error('根超出可表示范围');
         quadraticRoots = [{ real: root, imag: 0 }];
         if (quadBadge) quadBadge.textContent = '重根';
         quadResult.appendChild(line('x₁ = x₂', fmt(root), true));
@@ -11361,6 +11638,7 @@ html.theme-light .fn-key { border-color: rgba(0, 0, 0, .18); }
       } else {
         const real = -bb / (2 * aa);
         const imag = sqrtD / Math.abs(2 * aa);
+        if (!Number.isFinite(real) || !Number.isFinite(imag)) throw new Error('根超出可表示范围');
         quadraticRoots = [{ real, imag }, { real, imag: -imag }];
         if (quadBadge) quadBadge.textContent = '共轭复根';
         quadResult.appendChild(line('实部', fmt(real), true));
@@ -11384,7 +11662,12 @@ html.theme-light .fn-key { border-color: rgba(0, 0, 0, .18); }
       solveQuadratic();
     });
   }
-  [quadA, quadB, quadC].forEach((input) => input.addEventListener('input', () => setError(quadError, '')));
+  [quadA, quadB, quadC].forEach((input) => input.addEventListener('input', () => {
+    setError(quadError, '');
+    quadraticRoots = [];
+    if (quadBadge) quadBadge.textContent = '待求解';
+    quadResult.innerHTML = '<div class="stats-empty">系数已修改，请重新求解。</div>';
+  }));
 
   // ---------- 数值求根 ----------
   const newtonForm = $('#newtonForm');
@@ -11446,7 +11729,9 @@ html.theme-light .fn-key { border-color: rgba(0, 0, 0, .18); }
       };
 
       const mid = midpoint(left, right);
-      const candidates = [clampNumber(start, left, right), mid, midpoint(left, mid), midpoint(mid, right)];
+      const clampedStart = clampNumber(start, left, right);
+      const startWasClamped = clampedStart !== start;
+      const candidates = [clampedStart, mid, midpoint(left, mid), midpoint(mid, right)];
       for (const initial of candidates) {
         const found = newton(initial);
         if (found && within(found.x)) { result = found; break; }
@@ -11503,7 +11788,7 @@ html.theme-light .fn-key { border-color: rgba(0, 0, 0, .18); }
       newtonResult.appendChild(line('方法', result.method));
       newtonResult.appendChild(line('迭代 / 扫描次数', fmt(result.iterations)));
       newtonResult.appendChild(node('div', 'quad-steps',
-        `求 h(x)=f(x)−g(x)=0\n近似根 x* = ${fmt(result.x)}\n残差 h(x*) = ${fmt(result.residual)}\n验证区间：[${fmt(left)}, ${fmt(right)}]`));
+        `求 h(x)=f(x)−g(x)=0\n近似根 x* = ${fmt(result.x)}\n残差 h(x*) = ${fmt(result.residual)}\n验证区间：[${fmt(left)}, ${fmt(right)}]${startWasClamped ? `\n初值不在区间内，已按 ${fmt(clampedStart)} 处理` : ''}`));
       const button = node('button', 'timer-btn eq-send-btn', '发送根到图像');
       button.type = 'button';
       button.addEventListener('click', () => {
@@ -11529,10 +11814,14 @@ html.theme-light .fn-key { border-color: rgba(0, 0, 0, .18); }
     });
   }
   [newtonF, newtonG, newtonA, newtonB, newtonX0].forEach((input) => {
-    if (input) input.addEventListener('input', () => setError(newtonError, ''));
+    if (input) input.addEventListener('input', () => {
+      setError(newtonError, '');
+      numericRoot = null;
+      if (newtonBadge) newtonBadge.textContent = '待求解';
+      newtonResult.innerHTML = '<div class="stats-empty">输入已修改，请重新求解。</div>';
+    });
   });
 })();
-</script>
 </script>
 
 <!-- =========================================================
@@ -11643,11 +11932,11 @@ html.theme-light .fn-key { border-color: rgba(0, 0, 0, .18); }
     if (!sheet) return;
     sheet.hidden = true;
     document.body.classList.remove('theme-sheet-open');
-    if (trigger) {
-      trigger.setAttribute('aria-expanded', 'false');
-      trigger.focus();
-    } else if (lastFocus && typeof lastFocus.focus === 'function') {
+    if (trigger) trigger.setAttribute('aria-expanded', 'false');
+    if (lastFocus && lastFocus.isConnected && typeof lastFocus.focus === 'function') {
       lastFocus.focus();
+    } else if (trigger) {
+      trigger.focus();
     }
   }
 
@@ -12516,7 +12805,7 @@ Object.assign(FNLOG_I18N, {
       const record = srcAttr.get(element) || {};
       const last = record[name];
       if (last && last.out === current) return;
-      const source = last && last.src ? last.src : current;
+      const source = current;
       const next = translate(source);
       if (!srcAttr.has(element)) {
         srcAttr.set(element, record);
@@ -12532,11 +12821,9 @@ Object.assign(FNLOG_I18N, {
       const tag = node.tagName;
       return tag === 'SCRIPT' || tag === 'STYLE' || tag === 'NOSCRIPT' || node.hasAttribute('data-no-i18n');
     }
-    const parent = node.parentNode;
+    const parent = node.parentElement;
     if (!parent) return false;
-    const tag = parent.tagName;
-    return tag === 'SCRIPT' || tag === 'STYLE' || tag === 'NOSCRIPT' ||
-      (parent.nodeType === 1 && parent.hasAttribute('data-no-i18n'));
+    return !!parent.closest('script, style, noscript, [data-no-i18n]');
   };
 
   const walk = (root) => {
@@ -12556,6 +12843,12 @@ Object.assign(FNLOG_I18N, {
   };
 
   const restoreSources = () => {
+    for (let i = trackedText.length - 1; i >= 0; i -= 1) {
+      if (!trackedText[i].isConnected) trackedText.splice(i, 1);
+    }
+    for (let i = trackedAttr.length - 1; i >= 0; i -= 1) {
+      if (!trackedAttr[i].isConnected) trackedAttr.splice(i, 1);
+    }
     trackedText.forEach((node) => {
       const source = srcText.get(node);
       if (source === undefined) return;
@@ -12647,39 +12940,97 @@ Object.assign(FNLOG_I18N, {
     return data;
   };
 
-  const exportData = () => {
-    const payload = {
-      app: 'FnLog',
-      version: 'Beta 3.2',
-      exportedAt: new Date().toISOString(),
-      data: collectKeys()
-    };
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const saveBlob = async (blob, filename, fallbackText) => {
+    const native = window.FnLogAndroid || {};
+    try {
+      if (typeof native.saveFile === 'function' && fallbackText != null) {
+        const ok = native.saveFile(filename, fallbackText);
+        toast(ok === false ? '保存失败，请改用分享或复制' : '已保存到系统下载目录');
+        return;
+      }
+      if (typeof File === 'function' && navigator.share && navigator.canShare) {
+        const file = new File([blob], filename, { type: blob.type || 'application/octet-stream' });
+        if (navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: filename });
+          return;
+        }
+      }
+    } catch (error) {
+      if (error && error.name === 'AbortError') return;
+    }
+    if (window.FnLogAndroid) {
+      // Default Android WebView ignores <a download>; do not claim success.
+      if (fallbackText != null && typeof app.copyText === 'function') {
+        const ok = await app.copyText(fallbackText);
+        toast(ok ? '当前版本无法直接保存文件，备份内容已复制到剪贴板' : '当前版本无法直接保存文件');
+      } else {
+        toast('当前版本无法直接保存，请长按图片保存');
+      }
+      return;
+    }
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `fnlog-backup-${Date.now()}.json`;
+    link.download = filename;
     document.body.appendChild(link);
     link.click();
     link.remove();
     window.setTimeout(() => URL.revokeObjectURL(url), 1500);
-    toast('本机数据已导出');
+    toast('已开始导出，请确认浏览器下载');
+  };
+
+  const exportData = async () => {
+    const payload = {
+      app: 'FnLog',
+      version: 'Beta 4.0',
+      exportedAt: new Date().toISOString(),
+      data: collectKeys()
+    };
+    const text = JSON.stringify(payload, null, 2);
+    await saveBlob(new Blob([text], { type: 'application/json' }), `fnlog-backup-${Date.now()}.json`, text);
   };
 
   const importData = (file) => {
+    if (!file || file.size > 2 * 1024 * 1024) {
+      toast('导入失败：备份文件过大或不存在');
+      return;
+    }
     const reader = new FileReader();
+    reader.onerror = () => toast('导入失败：无法读取文件');
     reader.onload = () => {
+      const allowed = /^(fnzhi|mathlab)\./;
+      let snapshot = null;
       try {
         const payload = JSON.parse(String(reader.result || '{}'));
-        const data = payload && payload.data;
-        if (!data || typeof data !== 'object') throw new Error('bad file');
-        Object.keys(data).forEach((key) => {
-          if (/^(fnzhi|mathlab)\./.test(key)) window.localStorage.setItem(key, String(data[key]));
+        if (!payload || typeof payload !== 'object' || Array.isArray(payload)) throw new Error('bad file');
+        if (payload.app && payload.app !== 'FnLog') throw new Error('bad app');
+        const data = payload.data;
+        if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('bad data');
+        const entries = Object.entries(data);
+        if (!entries.length || entries.length > 200) throw new Error('bad entries');
+        let total = 0;
+        entries.forEach(([key, value]) => {
+          if (!allowed.test(key) || typeof value !== 'string' || value.length > 1024 * 1024) {
+            throw new Error('bad entry');
+          }
+          total += key.length + value.length;
         });
+        if (total > 2 * 1024 * 1024) throw new Error('too large');
+        if (!window.confirm('导入将替换当前 FnLog 本机数据，确定继续吗？')) return;
+        snapshot = collectKeys();
+        Object.keys(snapshot).forEach((key) => window.localStorage.removeItem(key));
+        entries.forEach(([key, value]) => window.localStorage.setItem(key, value));
         toast('导入成功，正在重新载入');
         window.setTimeout(() => window.location.reload(), 600);
       } catch (_) {
-        toast('导入失败：文件格式不正确');
+        if (snapshot) {
+          try {
+            const current = collectKeys();
+            Object.keys(current).forEach((key) => window.localStorage.removeItem(key));
+            Object.entries(snapshot).forEach(([key, value]) => window.localStorage.setItem(key, value));
+          } catch (_) { /* rollback best effort */ }
+        }
+        toast('导入失败：文件格式不正确，原数据未更改');
       }
     };
     reader.readAsText(file);
@@ -12728,8 +13079,10 @@ Object.assign(FNLOG_I18N, {
   const SESSION_KEY = 'fnzhi.session.v1';
   const SESSION_FIELDS = ['graphExpr', 'baseInput', 'baseFrom', 'rateAmount', 'statsData', 'regX', 'regY'];
 
+  const plainObject = (value) =>
+    value && typeof value === 'object' && !Array.isArray(value) ? value : {};
   const saveSession = () => {
-    const session = readJSON(SESSION_KEY, {}) || {};
+    const session = plainObject(readJSON(SESSION_KEY, {}));
     const active = document.querySelector('.tab.is-active');
     if (active) session.tab = active.dataset.tab;
     SESSION_FIELDS.forEach((id) => {
@@ -12740,11 +13093,10 @@ Object.assign(FNLOG_I18N, {
   };
 
   const restoreSession = () => {
-    const session = readJSON(SESSION_KEY, null);
-    if (!session || typeof session !== 'object') return;
+    const session = plainObject(readJSON(SESSION_KEY, null));
     SESSION_FIELDS.forEach((id) => {
       const element = document.getElementById(id);
-      if (!element || session[id] == null || element.value === session[id]) return;
+      if (!element || typeof session[id] !== 'string' || element.value === session[id]) return;
       element.value = session[id];
       element.dispatchEvent(new Event('input', { bubbles: true }));
       element.dispatchEvent(new Event('change', { bubbles: true }));
@@ -12782,11 +13134,18 @@ Object.assign(FNLOG_I18N, {
     hint.textContent = '手机端可长按图片保存；桌面端点“下载 PNG”。';
     const actions = document.createElement('div');
     actions.className = 'onboard-actions';
-    const download = document.createElement('a');
+    const download = document.createElement('button');
+    download.type = 'button';
     download.className = 'primary-btn';
-    download.href = url;
-    download.download = `fnlog-graph-${Date.now()}.png`;
     download.textContent = '下载 PNG';
+    download.addEventListener('click', async () => {
+      try {
+        const blob = await (await fetch(url)).blob();
+        await saveBlob(blob, `fnlog-graph-${Date.now()}.png`, null);
+      } catch (_) {
+        toast('导出失败，请长按图片保存');
+      }
+    });
     const close = document.createElement('button');
     close.type = 'button';
     close.className = 'ghost-btn';
@@ -12815,12 +13174,16 @@ Object.assign(FNLOG_I18N, {
   const substituteX = (expr, value) =>
     expr.replace(/[A-Za-z_][A-Za-z0-9_]+|x/g, (token) => (token === 'x' ? `(${value})` : token));
 
+  const confirmReplace = (current, next, label) =>
+    !current || current === next || window.confirm(`${label}已有内容，确定替换吗？`);
+
   const sendToGraph = (expr) => {
     if (!expr) { toast('没有可发送的表达式'); return; }
     if (!/(^|[^A-Za-z0-9_])x([^A-Za-z0-9_]|$)/.test(expr)) { toast('表达式里需要包含 x'); return; }
-    if (typeof app.switchTab === 'function') app.switchTab('graph');
     const input = $('#graphExpr');
     if (!input) return;
+    if (!confirmReplace(input.value.trim(), expr.trim(), '图像表达式')) return;
+    if (typeof app.switchTab === 'function') app.switchTab('graph');
     input.value = expr;
     input.dispatchEvent(new Event('input', { bubbles: true }));
     const plot = $('#plotBtn');
@@ -12830,13 +13193,22 @@ Object.assign(FNLOG_I18N, {
 
   const sendToNumeric = (expr, start) => {
     if (!expr) { toast('没有可发送的表达式'); return; }
+    const currentF = ($('#newtonF') || {}).value || '';
+    if (!confirmReplace(currentF.trim(), expr.trim(), '数值求根函数')) return;
     if (typeof app.switchTab === 'function') app.switchTab('equation');
     const mode = document.querySelector('[data-eq-mode="numeric"]');
     if (mode) mode.click();
     const f = $('#newtonF');
     if (f) { f.value = expr; f.dispatchEvent(new Event('input', { bubbles: true })); }
     const x0 = $('#newtonX0');
-    if (x0 && start) { x0.value = start; x0.dispatchEvent(new Event('input', { bubbles: true })); }
+    if (x0 && start) {
+      const cleaned = typeof app.asciiNumber === 'function' ? app.asciiNumber(start) : String(start).replace(/,/g, '');
+      const numeric = Number(cleaned);
+      if (Number.isFinite(numeric)) {
+        x0.value = String(numeric);
+        x0.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    }
     toast('已发送到数值求根');
   };
 
@@ -12844,10 +13216,12 @@ Object.assign(FNLOG_I18N, {
     const expr = ($('#graphExpr') || {}).value || '';
     const x0 = ($('#x0Input') || {}).value || '0';
     if (!expr) { toast('没有可发送的表达式'); return; }
-    if (typeof app.switchTab === 'function') app.switchTab('calc');
     const input = $('#calcInput');
     if (!input) return;
-    input.value = substituteX(expr, x0);
+    const next = substituteX(expr, x0);
+    if (!confirmReplace(input.value.trim(), next.trim(), '计算器表达式')) return;
+    if (typeof app.switchTab === 'function') app.switchTab('calc');
+    input.value = next;
     input.dispatchEvent(new Event('input', { bubbles: true }));
     input.dispatchEvent(new Event('change', { bubbles: true }));
     toast('已发送到计算器');
@@ -13016,10 +13390,20 @@ Object.assign(FNLOG_I18N, {
 
     restoreSession();
     document.addEventListener('fnzhi:tabchange', saveSession);
+    let sessionTimer = 0;
+    const queueSaveSession = () => {
+      window.clearTimeout(sessionTimer);
+      sessionTimer = window.setTimeout(saveSession, 250);
+    };
     SESSION_FIELDS.forEach((id) => {
       const element = document.getElementById(id);
-      if (element) element.addEventListener('change', saveSession);
+      if (element) {
+        element.addEventListener('change', saveSession);
+        element.addEventListener('input', queueSaveSession);
+      }
     });
+    window.addEventListener('pagehide', saveSession);
+    window.addEventListener('beforeunload', saveSession);
 
     const onboarded = readJSON(ONBOARD_KEY, null);
     if (!onboarded || !onboarded.done) window.setTimeout(showOnboarding, 500);
@@ -13448,6 +13832,8 @@ Object.assign(FNLOG_I18N, {
   let selectedColor = '';
   let colorTouched = false;
   let tableDialog = null;
+  let dialogCloseTimer = 0;
+  let tableCloseTimer = 0;
 
   const graph = () => window.FnLogGraph || null;
   const toast = (message) => {
@@ -13470,13 +13856,13 @@ Object.assign(FNLOG_I18N, {
     listTools.innerHTML = `
       <button type="button" class="fn-tool-btn" id="fnShowAll">全显</button>
       <button type="button" class="fn-tool-btn" id="fnHideAll">全隐</button>
-      <button type="button" class="fn-tool-btn" id="fnTable">取值表</button>`;
+      <button type="button" class="fn-tool-btn" id="fnTableOpen">取值表</button>`;
     area.insertBefore(listTools, area.firstChild);
     area.insertBefore(cards, listTools.nextSibling);
 
     listTools.querySelector('#fnShowAll').addEventListener('click', () => setAllVisible(true));
     listTools.querySelector('#fnHideAll').addEventListener('click', () => setAllVisible(false));
-    listTools.querySelector('#fnTable').addEventListener('click', openTableDialog);
+    listTools.querySelector('#fnTableOpen').addEventListener('click', openTableDialog);
 
     dialog = document.createElement('div');
     dialog.className = 'fn-dialog-backdrop';
@@ -13612,7 +13998,7 @@ Object.assign(FNLOG_I18N, {
         </div>
         <label class="fn-dialog-label" for="fnTableX">x 值（逗号或空格分隔）</label>
         <input class="fn-draft fn-table-input" id="fnTableX" type="text" value="-2, -1, 0, 1, 2">
-        <div class="fn-table-wrap"><table class="fn-table" id="fnTable"></table></div>
+        <div class="fn-table-wrap"><table class="fn-table" id="fnTableGrid"></table></div>
         <div class="fn-dialog-actions">
           <button type="button" class="ghost-btn" id="fnTableCopy">复制</button>
           <button type="button" class="primary-btn" id="fnTableDone">关闭</button>
@@ -13752,7 +14138,15 @@ Object.assign(FNLOG_I18N, {
     if (removeButton) removeButton.click();
     if (target) {
       const stamp = Date.now();
-      lastRemoved = { expr: target.expr, label: target.name || label(index), at: stamp };
+      lastRemoved = {
+        expr: target.expr,
+        label: target.name || label(index),
+        name: target.name || '',
+        color: target.color || '',
+        visible: target.visible !== false,
+        index,
+        at: stamp
+      };
       window.setTimeout(() => {
         if (lastRemoved && lastRemoved.at === stamp) {
           lastRemoved = null;
@@ -13766,6 +14160,7 @@ Object.assign(FNLOG_I18N, {
   function openTableDialog() {
     build();
     if (!tableDialog) return;
+    window.clearTimeout(tableCloseTimer);
     tableDialog.hidden = false;
     document.body.classList.add('fn-dialog-open');
     requestAnimationFrame(() => {
@@ -13780,13 +14175,15 @@ Object.assign(FNLOG_I18N, {
     if (!tableDialog) return;
     tableDialog.classList.remove('is-open');
     document.body.classList.remove('fn-dialog-open');
-    window.setTimeout(() => { if (tableDialog) tableDialog.hidden = true; }, 180);
+    window.clearTimeout(tableCloseTimer);
+    tableCloseTimer = window.setTimeout(() => { if (tableDialog) tableDialog.hidden = true; }, 180);
   }
 
   function parseTableX() {
     const input = tableDialog && tableDialog.querySelector('#fnTableX');
     return (input ? input.value : '')
       .split(/[\s,，;；]+/)
+      .filter((part) => part.trim() !== '')
       .map((part) => Number(part))
       .filter((value) => Number.isFinite(value))
       .slice(0, 20);
@@ -13794,7 +14191,7 @@ Object.assign(FNLOG_I18N, {
 
   function renderTable() {
     if (!tableDialog) return;
-    const table = tableDialog.querySelector('#fnTable');
+    const table = tableDialog.querySelector('#fnTableGrid');
     if (!table) return;
     const xs = parseTableX();
     const curves = (graph() && typeof graph().listCurves === 'function') ? graph().listCurves() : [];
@@ -13828,7 +14225,7 @@ Object.assign(FNLOG_I18N, {
 
   function copyTable() {
     if (!tableDialog) return;
-    const table = tableDialog.querySelector('#fnTable');
+    const table = tableDialog.querySelector('#fnTableGrid');
     const text = Array.from(table.querySelectorAll('tr'))
       .map((row) => Array.from(row.children).map((cell) => cell.textContent).join('\t'))
       .join('\n');
@@ -13858,19 +14255,34 @@ Object.assign(FNLOG_I18N, {
     exprInput.value = source.expr;
     exprInput.dispatchEvent(new Event('input', { bubbles: true }));
     plotButton.click();
+    if (graph()) {
+      if (typeof graph().setCurveName === 'function') graph().setCurveName(target, source.name || '');
+      if (source.color && typeof graph().setCurveColor === 'function') graph().setCurveColor(target, source.color);
+      if (typeof graph().setCurveVisible === 'function') graph().setCurveVisible(target, source.visible !== false);
+    }
     renderCards();
   }
 
   function undoRemove() {
     if (!lastRemoved) return;
-    const expr = lastRemoved.expr;
+    if (chips.children.length >= 3) {
+      toast('曲线已满，先删除一条再撤销');
+      renderCards();
+      return;
+    }
+    const removed = lastRemoved;
     lastRemoved = null;
-    if (chips.children.length >= 3) { toast('最多同时绘制 3 条曲线'); renderCards(); return; }
     if (addButton) addButton.click();
-    activate(chips.children.length - 1);
-    exprInput.value = expr;
+    const target = chips.children.length - 1;
+    activate(target);
+    exprInput.value = removed.expr;
     exprInput.dispatchEvent(new Event('input', { bubbles: true }));
     plotButton.click();
+    if (graph()) {
+      if (typeof graph().setCurveName === 'function') graph().setCurveName(target, removed.name || '');
+      if (removed.color && typeof graph().setCurveColor === 'function') graph().setCurveColor(target, removed.color);
+      if (typeof graph().setCurveVisible === 'function') graph().setCurveVisible(target, removed.visible !== false);
+    }
     renderCards();
   }
 
@@ -13923,6 +14335,7 @@ Object.assign(FNLOG_I18N, {
         node.classList.toggle('is-active', node.dataset.color === selectedColor);
       });
     }
+    window.clearTimeout(dialogCloseTimer);
     dialog.hidden = false;
     document.body.classList.add('fn-dialog-open');
     requestAnimationFrame(() => {
@@ -13936,7 +14349,8 @@ Object.assign(FNLOG_I18N, {
     if (!dialog) return;
     dialog.classList.remove('is-open');
     document.body.classList.remove('fn-dialog-open');
-    window.setTimeout(() => { if (dialog) dialog.hidden = true; }, 180);
+    window.clearTimeout(dialogCloseTimer);
+    dialogCloseTimer = window.setTimeout(() => { if (dialog) dialog.hidden = true; }, 180);
     renderCards();
   }
 
@@ -13968,6 +14382,15 @@ Object.assign(FNLOG_I18N, {
     const problem = expressionProblem(value);
     if (problem) {
       toast(problem);
+      draft.focus();
+      return;
+    }
+    try {
+      if (window.FnLogApp && typeof window.FnLogApp.validateGraphExpression === 'function') {
+        window.FnLogApp.validateGraphExpression(value);
+      }
+    } catch (error) {
+      toast(error && error.message ? error.message : '函数表达式有误');
       draft.focus();
       return;
     }
@@ -14264,21 +14687,29 @@ Object.assign(FNLOG_I18N, {
   let sy = 0;
   let started = 0;
   let tracking = false;
+  let trackingPointerId = null;
 
   const ignored = (target) => target && target.closest && target.closest(IGNORE);
 
   document.addEventListener('pointerdown', (event) => {
+    if (tracking && event.pointerId !== trackingPointerId) {
+      tracking = false;
+      trackingPointerId = null;
+      return;
+    }
     if (event.pointerType === 'mouse') { tracking = false; return; }
     if (ignored(event.target)) { tracking = false; return; }
     sx = event.clientX;
     sy = event.clientY;
     started = Date.now();
     tracking = true;
+    trackingPointerId = event.pointerId;
   }, { passive: true });
 
   const finish = (event) => {
-    if (!tracking) return;
+    if (!tracking || event.pointerId !== trackingPointerId) return;
     tracking = false;
+    trackingPointerId = null;
     const dx = event.clientX - sx;
     const dy = event.clientY - sy;
     if (Date.now() - started > 700) return;
@@ -14295,7 +14726,7 @@ Object.assign(FNLOG_I18N, {
   };
 
   document.addEventListener('pointerup', finish, { passive: true });
-  document.addEventListener('pointercancel', () => { tracking = false; }, { passive: true });
+  document.addEventListener('pointercancel', (event) => { if (event.pointerId === trackingPointerId) { tracking = false; trackingPointerId = null; } }, { passive: true });
 })();
 </script>
 

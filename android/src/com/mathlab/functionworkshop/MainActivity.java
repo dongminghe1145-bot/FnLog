@@ -1,6 +1,7 @@
 package com.mathlab.functionworkshop;
 
 import android.app.Activity;
+import android.content.ContentValues;
 import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
@@ -9,6 +10,7 @@ import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -28,6 +30,11 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -243,6 +250,39 @@ public class MainActivity extends Activity {
 
     /** Called from the local page when Android back is pressed on the calculator tab. */
     private class FnLogBridge {
+        /* [Beta-4.0] 备份/导出：写入系统下载目录，避免 WebView 只能复制到剪贴板 */
+        @JavascriptInterface
+        public boolean saveFile(final String filename, final String text) {
+            if (text == null) return false;
+            try {
+                String safe = (filename == null || filename.trim().isEmpty())
+                        ? "FnLog-export.json"
+                        : filename.replaceAll("[^A-Za-z0-9._-]", "_");
+                byte[] bytes = text.getBytes(StandardCharsets.UTF_8);
+                if (Build.VERSION.SDK_INT >= 29) {
+                    ContentValues values = new ContentValues();
+                    values.put("display_name", safe);
+                    values.put("mime_type", "application/json");
+                    values.put("relative_path", Environment.DIRECTORY_DOWNLOADS);
+                    Uri uri = getContentResolver().insert(
+                            Uri.parse("content://media/external/downloads"), values);
+                    if (uri == null) return false;
+                    OutputStream out = getContentResolver().openOutputStream(uri);
+                    if (out == null) return false;
+                    try { out.write(bytes); } finally { out.close(); }
+                    return true;
+                }
+                File dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+                if (dir == null) return false;
+                if (!dir.exists()) dir.mkdirs();
+                FileOutputStream out = new FileOutputStream(new File(dir, safe));
+                try { out.write(bytes); } finally { out.close(); }
+                return true;
+            } catch (Exception exception) {
+                return false;
+            }
+        }
+
         /* 页面主题变化时同步系统栏颜色 */
         @JavascriptInterface
         public void setTheme(final boolean light) {

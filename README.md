@@ -19,7 +19,7 @@
 
 一个离线优先、单文件网页 + Android WebView 壳的数学工作台。
 
-**状态：Beta 3.2（Beta）**  
+**状态：Beta 4.0（Beta）**  
 应用名：FnLog  
 包名：`com.mathlab.functionworkshop`
 
@@ -74,7 +74,7 @@ cd android && ./build.sh
 - 建议在 GitHub Actions 中使用 Secrets，或只在本地构建签名 APK。
 - 正式 keystore 丢失后，后续版本无法覆盖升级；请单独离线备份。
 
-## Beta 3.2
+## Beta 4.0
 
 - **手写板改为深灰色**：底色 `#2c2c2e`、笔迹浅色，辅助线与提示文字同步调整，长时间书写不刺眼。
 - **函数输入校验**：确认前检查括号是否闭合、绝对值竖线是否成对、函数是否缺少参数、表达式是否以运算符结尾，避免生成无效曲线。

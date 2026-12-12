@@ -64,7 +64,9 @@ const restoreMinute = new Function('saved','clamp', 'return ({'+minuteExpression
 assert.equal(restoreMinute({countdownInputs:{m:0}}, (x,a,b)=>Math.min(b,Math.max(a,x))), 0);
 assert.equal(restoreMinute({}, (x,a,b)=>Math.min(b,Math.max(a,x))), 5);
 // [Beta-3.1] 汇率请求：原生代发路径 + Promise.any 回退
+const currencySource = section('    const CURRENCIES = [', '    const RATE_CACHE_KEY =');
 const fxFactory = new Function('window', 'fetch', 'AbortController', `
+  ${currencySource}
   ${section('    /* [Beta-3.1] 首个成功结果', '    async function refreshRates()')}
   return { firstResolved, requestRatesViaNative, requestRateEndpoint, requestRatePayload };
 `);
@@ -76,12 +78,28 @@ const makeWindow = (nativeImpl) => ({
 const disabledFetch = () => Promise.reject(new Error('fetch disabled in this test'));
 
 {
+  const completeRates = {
+    CNY: 1, USD: 7.1, EUR: 7.78, JPY: 0.0477, GBP: 9.09, HKD: 0.918, KRW: 0.00518,
+    AUD: 4.65, CAD: 5.16, CHF: 8.05, SGD: 5.35, TWD: 0.219, MOP: 0.889, THB: 0.208
+  };
   const win = makeWindow((url, id) => {
-    win.__fnlogRateCallbacks[id](true, JSON.stringify({ rates: { CNY: 7.1, USD: 1 } }));
+    win.__fnlogRateCallbacks[id](true, JSON.stringify({ rates: completeRates }));
   });
   const api = fxFactory(win, disabledFetch, undefined);
   const payload = await api.requestRateEndpoint('https://open.er-api.com/v6/latest/CNY');
-  assert.equal(payload.rates.CNY, 7.1);
+  assert.equal(payload.rates.CNY, 1);
+  assert.equal(payload.rates.USD, 7.1);
+}
+
+{
+  const win = makeWindow((url, id) => {
+    win.__fnlogRateCallbacks[id](true, JSON.stringify({ rates: { CNY: 1, USD: 7.1 } }));
+  });
+  const api = fxFactory(win, disabledFetch, undefined);
+  await assert.rejects(
+    () => api.requestRateEndpoint('https://open.er-api.com/v6/latest/CNY'),
+    /不完整/
+  );
 }
 
 {
@@ -104,8 +122,12 @@ const disabledFetch = () => Promise.reject(new Error('fetch disabled in this tes
 }
 
 {
+  const completeRates = {
+    CNY: 7.1, USD: 1, EUR: 7.78, JPY: 0.0477, GBP: 9.09, HKD: 0.918, KRW: 0.00518,
+    AUD: 4.65, CAD: 5.16, CHF: 8.05, SGD: 5.35, TWD: 0.219, MOP: 0.889, THB: 0.208
+  };
   const win = makeWindow((url, id) => {
-    win.__fnlogRateCallbacks[id](true, JSON.stringify({ rates: { CNY: 7.1, USD: 1 } }));
+    win.__fnlogRateCallbacks[id](true, JSON.stringify({ rates: completeRates }));
   });
   const api = fxFactory(win, disabledFetch, undefined);
   const savedAny = Promise.any;
@@ -121,15 +143,16 @@ const disabledFetch = () => Promise.reject(new Error('fetch disabled in this tes
 }
 
 // [Beta-3.1] 版本号与 Android 安全配置
-assert.ok(source.includes('VERSION / Beta 3.2'), 'header version tag should be Beta 3.2');
+assert.ok(source.includes('VERSION / Beta 4.0'), 'header version tag should be Beta 4.0');
 assert.ok(!/3\.0 Beta 2/.test(source), 'old version string should be gone');
 const java = readFileSync(new URL('../android/src/com/mathlab/functionworkshop/MainActivity.java', import.meta.url), 'utf8');
 assert.ok(java.includes('setAllowUniversalAccessFromFileURLs(false)'), 'WebView universal file access must stay off');
 assert.ok(java.includes('public void fetchRates('), 'native rate bridge must exist');
+assert.ok(java.includes('public boolean saveFile('), 'native save bridge must exist');
 assert.ok(java.includes('api.exchangerate-api.com') && java.includes('open.er-api.com'), 'rate host allowlist must exist');
 const manifest = readFileSync(new URL('../android/AndroidManifest.xml', import.meta.url), 'utf8');
-assert.ok(manifest.includes('android:versionCode="14"'), 'versionCode should be 14');
-assert.ok(manifest.includes('android:versionName="Beta 3.2"'), 'versionName should be Beta 3.2');
+assert.ok(manifest.includes('android:versionCode="15"'), 'versionCode should be 15');
+assert.ok(manifest.includes('android:versionName="Beta 4.0"'), 'versionName should be Beta 4.0');
 
 for (const block of source.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi)) {
   new Function(block[1]);
