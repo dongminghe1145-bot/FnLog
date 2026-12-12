@@ -3123,6 +3123,200 @@
   window.__FNLOG_ACCENTS__ = ACCENTS;
 })();
 </script>
+<style id="reskin-bw">
+/* ===== [内测版] 黑白换皮：只改界面，不改功能 ===== */
+html, html.theme-dark {
+  --mint: #ffffff !important;
+  --blue: #ffffff !important;
+  --mint-strong: #e5e5ea !important;
+  --mint-soft: rgba(255, 255, 255, .14) !important;
+  --mint-faint: rgba(255, 255, 255, .06) !important;
+  --mint-line: rgba(255, 255, 255, .28) !important;
+  --on-accent: #000000 !important;
+  --curve-2: #8e8e93 !important;
+  --curve-3: #c7c7cc !important;
+  --violet: #a1a1a6 !important;
+  --violet-soft: rgba(255, 255, 255, .08) !important;
+  --violet-line: rgba(255, 255, 255, .20) !important;
+  --amber: #c7c7cc !important;
+  --amber-soft: rgba(255, 255, 255, .08) !important;
+  --amber-line: rgba(255, 255, 255, .20) !important;
+  --logo-mint: var(--on-accent) !important;
+  --logo-navy: var(--on-accent) !important;
+  --logo-border: rgba(255, 255, 255, .18) !important;
+  --logo-bg: var(--mint) !important;
+  --logo-grid: rgba(0, 0, 0, .10) !important;
+  --logo-dot: rgba(0, 0, 0, .40) !important;
+  --bg: #000000 !important;
+  --panel: #0e0e10 !important;
+  --panel-2: #1c1c1e !important;
+  --panel-3: #2c2c2e !important;
+}
+html.theme-light {
+  --mint: #000000 !important;
+  --blue: #000000 !important;
+  --mint-strong: #333333 !important;
+  --mint-soft: rgba(0, 0, 0, .10) !important;
+  --mint-faint: rgba(0, 0, 0, .04) !important;
+  --mint-line: rgba(0, 0, 0, .22) !important;
+  --on-accent: #ffffff !important;
+  --curve-2: #6e6e73 !important;
+  --curve-3: #aeaeb2 !important;
+  --violet: #6e6e73 !important;
+  --violet-soft: rgba(0, 0, 0, .05) !important;
+  --violet-line: rgba(0, 0, 0, .16) !important;
+  --amber: #6e6e73 !important;
+  --amber-soft: rgba(0, 0, 0, .05) !important;
+  --amber-line: rgba(0, 0, 0, .16) !important;
+  --logo-mint: var(--on-accent) !important;
+  --logo-navy: var(--on-accent) !important;
+  --logo-border: rgba(0, 0, 0, .18) !important;
+  --logo-bg: var(--mint) !important;
+  --logo-grid: rgba(255, 255, 255, .10) !important;
+  --logo-dot: rgba(255, 255, 255, .40) !important;
+  --bg: #ffffff !important;
+  --panel: #ffffff !important;
+  --panel-2: #f2f2f7 !important;
+  --panel-3: #e5e5ea !important;
+}
+
+/* 去掉工程说明式标签 */
+.eyebrow,
+.version-tag,
+.brand p,
+.hw-badge,
+.side-badge,
+.template-sub,
+.stats-head .eq-count-badge,
+.solution-top .eq-count-badge {
+  display: none !important;
+}
+
+/* 字重整体提一档，标题更实 */
+body { font-weight: 500; }
+h1, h2, h3, .section-head h2, .brand h1 { font-weight: 700; letter-spacing: -.02em; }
+.key, .tab, .primary-btn, .ghost-btn, .plot-btn { font-variant-numeric: tabular-nums; }
+
+/* 头部收干净 */
+.brand h1 { font-size: 20px; }
+.live-pill {
+  background: transparent;
+  border-color: var(--line);
+  color: var(--muted);
+}
+.live-dot { background: var(--mint); }
+
+/* 卡片更圆、更平 */
+.card, .hw-card, .graph-card, .timer-card, .method-card, .hint-card {
+  border-radius: 22px;
+  box-shadow: none;
+}
+.tool-btn { border-radius: 50%; }
+
+/* 计算器圆键（手机） */
+@media (max-width: 899px) {
+  #panel-calc .keypad { gap: 7px; }
+  #panel-calc .key {
+    border-radius: 50%;
+    aspect-ratio: 1;
+    min-height: 0;
+    font-size: 20px;
+    font-weight: 600;
+  }
+  #panel-calc .key.fn { font-size: 10px; }
+}
+
+/* 手机端：顶部标签改成底部胶囊导航 */
+@media (max-width: 899px) {
+  .app { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+  .tabs {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: calc(10px + env(safe-area-inset-bottom));
+    top: auto;
+    z-index: 70;
+    display: flex;
+    gap: 0;
+    padding: 6px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, .10);
+    background: rgba(18, 18, 20, .92);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, .55);
+    backdrop-filter: blur(24px) saturate(120%);
+    -webkit-backdrop-filter: blur(24px) saturate(120%);
+    overflow: visible;
+  }
+  html.theme-light .tabs {
+    border-color: rgba(0, 0, 0, .10);
+    background: rgba(255, 255, 255, .94);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, .10);
+  }
+  .tab {
+    flex: 1 1 0;
+    min-width: 0;
+    height: 54px;
+    padding: 4px 0 3px;
+    flex-direction: column;
+    gap: 3px;
+    border-radius: 16px;
+    font-size: 9.5px;
+    font-weight: 600;
+  }
+  .tab svg { width: 19px; height: 19px; }
+  .tab.is-active { color: var(--mint); background: transparent; }
+  .tab.is-active svg { opacity: 1; }
+}
+
+
+/* AC 键去红 */
+.key.action,
+.key.action:hover {
+  color: var(--ink) !important;
+  background: var(--fill) !important;
+  border-color: var(--line) !important;
+}
+/* 手机端隐藏大标题，给键盘让位 */
+@media (max-width: 899px) {
+  .section-head { display: none; }
+}
+/* 英文标签缩短显示 */
+html[lang="en-US"] .tab span { font-size: 8px; letter-spacing: -.02em; }
+html[lang="ja-JP"] .tab span { font-size: 8.5px; }
+
+/* 图像内彩色元素全部改灰阶 */
+html, html.theme-dark {
+  --canvas-derivative: #8e8e93 !important;
+  --canvas-tangent: #c7c7cc !important;
+  --template-heart: #8e8e93 !important;
+  --template-rose: #8e8e93 !important;
+  --template-butterfly: #8e8e93 !important;
+  --overlay: #c7c7cc !important;
+}
+html.theme-light {
+  --canvas-derivative: #6e6e73 !important;
+  --canvas-tangent: #aeaeb2 !important;
+  --template-heart: #6e6e73 !important;
+  --template-rose: #6e6e73 !important;
+  --template-butterfly: #6e6e73 !important;
+  --overlay: #6e6e73 !important;
+}
+.graph-legend .legend-item { color: var(--muted) !important; }
+.footer > span:first-child { display: none !important; }
+.fn-swatch { border: 1px solid var(--line) !important; }
+
+/* 计算器圆键缩小，保证等号在导航上方 */
+@media (max-width: 899px) {
+  #panel-calc .keypad { gap: 6px; }
+  #panel-calc .key {
+    width: 58px;
+    max-width: 58px;
+    justify-self: center;
+  }
+  html[lang="en-US"] .tab span { display: none; }
+}
+
+</style>
 </head>
 
 <body>
@@ -13013,7 +13207,7 @@ Object.assign(FNLOG_I18N, {
     title = dialog.querySelector('#fnDialogTitle');
     nameInput = dialog.querySelector('#fnName');
     colorsHost = dialog.querySelector('#fnColors');
-    ['#0a84ff', '#30d158', '#ff9f0a', '#bf5af2', '#ff375f'].forEach((color) => {
+    ['#f2f2f7', '#c7c7cc', '#8e8e93', '#48484a', '#1c1c1e'].forEach((color) => {
       const swatch = document.createElement('button');
       swatch.type = 'button';
       swatch.className = 'fn-swatch';
@@ -13503,6 +13697,33 @@ Object.assign(FNLOG_I18N, {
 })();
 </script>
 
+
+
+<script>
+/* [内测版] 图标导航：保留可读标签给读屏 */
+(() => {
+  const sync = () => {
+    document.querySelectorAll('.tab').forEach((tab) => {
+      const span = tab.querySelector('span');
+      if (span && span.textContent.trim()) tab.setAttribute('aria-label', span.textContent.trim());
+    });
+  };
+  const boot = () => {
+    sync();
+    const tabs = document.querySelector('.tabs');
+    if (tabs) new MutationObserver(sync).observe(tabs, { childList: true, subtree: true, characterData: true });
+    /* [内测版] 纯黑白：隐藏强调色选择器 */
+    const swatches = document.getElementById('themeSwatches');
+    if (swatches) {
+      swatches.style.display = 'none';
+      const label = swatches.previousElementSibling;
+      if (label && label.classList.contains('theme-section-label')) label.style.display = 'none';
+    }
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();
+</script>
 </body>
 </html>
 
