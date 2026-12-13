@@ -3967,6 +3967,19 @@ document.addEventListener('fnzhi:tabchange', () => {
 }
 .fn-keypad { gap: 8px !important; }
 </style>
+
+<style id="fn41-dialog-fit">
+/* 函数输入弹窗：居中、留边、允许 5 列收缩 */
+.fn-dialog-backdrop { padding: 16px !important; }
+.fn-dialog { width: min(760px, 100%) !important; max-width: 100% !important; padding: 20px !important; }
+.fn-body, .fn-left, .fn-right, .fn-items, .fn-keypad,
+.fn-draft, .fn-name { min-width: 0 !important; max-width: 100% !important; }
+.fn-draft, .fn-name { width: 100% !important; box-sizing: border-box !important; }
+</style>
+
+<style id="fn41-dialog-wrap">
+.fn-tabs { flex-wrap: wrap !important; overflow: visible !important; gap: 6px !important; }
+</style>
 </head>
 
 <body>
