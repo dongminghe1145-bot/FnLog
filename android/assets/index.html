@@ -4002,6 +4002,71 @@ document.addEventListener('fnzhi:tabchange', (event) => {
 <style id="fn41-dialog-scroll">
 @media (max-width:899px){ .fn-body { padding-bottom: 74px !important; } }
 </style>
+
+<style id="fn41-en-fit">
+@media (max-width:899px){
+  #panel-graph .graph-foot { flex-wrap: wrap !important; gap: 6px 12px !important; }
+  #panel-graph .graph-foot .mobile-hint { display: none !important; }
+  #panel-graph .trace-text {
+    max-width: none !important; white-space: normal !important;
+    overflow: visible !important; text-overflow: clip !important;
+  }
+  #panel-equation .eq-mode-tabs {
+    flex-wrap: wrap !important; overflow: visible !important;
+    width: 100% !important; max-width: 100% !important;
+  }
+  #panel-equation .eq-mode-tabs .convert-tab { flex: 0 0 auto !important; }
+}
+</style>
+
+<style id="fn41-a11y">
+:root { --muted-2: #8e8e93 !important; }
+html.theme-light { --muted-2: #6e6e73 !important; }
+html.theme-light input::placeholder,
+html.theme-light textarea::placeholder { color: #6e6e73 !important; opacity: 1 !important; }
+</style>
+
+<script>
+(() => {
+  const A11Y = {
+    'zh-CN': { modules: '模块列表', settings: '设置', switchModule: '模块切换', fx: '科学函数' },
+    'zh-HK': { modules: '模組列表', settings: '設定', switchModule: '模組切換', fx: '科學函數' },
+    'en-US': { modules: 'Module list', settings: 'Settings', switchModule: 'Switch module', fx: 'Scientific functions' },
+    'ja-JP': { modules: 'モジュール一覧', settings: '設定', switchModule: 'モジュール切替', fx: '科学関数' }
+  };
+  const apply = () => {
+    const lang = document.documentElement.lang || 'zh-CN';
+    const t = A11Y[lang] || A11Y['zh-CN'];
+    ['appModules', 'calcModules'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.setAttribute('aria-label', t.modules);
+    });
+    ['appSettings', 'calcSettings'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.setAttribute('aria-label', t.settings);
+    });
+    const seg = document.querySelector('.calc-seg');
+    if (seg) seg.setAttribute('aria-label', t.switchModule);
+    const fx = document.getElementById('calcFxBtn');
+    if (fx) fx.setAttribute('aria-label', t.fx);
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', apply, { once: true });
+  else apply();
+  document.addEventListener('fnzhi:langchange', apply);
+})();
+</script>
+
+<style id="fn41-timer-320">
+@media (max-width:899px){
+  #panel-timer .timer-display { font-size: clamp(52px, 18vw, 76px) !important; }
+  #panel-timer .timer-display.timer-stopwatch { font-size: clamp(44px, 15vw, 64px) !important; }
+  #panel-timer .timer-tabs {
+    flex-wrap: wrap !important; justify-content: center !important;
+    width: auto !important; max-width: 100% !important;
+  }
+  #panel-timer .timer-tabs .convert-tab { flex: 0 0 auto !important; }
+}
+</style>
 </head>
 
 <body>
@@ -8765,9 +8830,34 @@ document.addEventListener('fnzhi:tabchange', (event) => {
       }
     }
 
+    const CURRENCY_NAMES = {
+      CNY: { zh: '人民币', hk: '人民幣', en: 'Chinese yuan', ja: '人民元' },
+      USD: { zh: '美元', hk: '美元', en: 'US dollar', ja: '米ドル' },
+      EUR: { zh: '欧元', hk: '歐元', en: 'Euro', ja: 'ユーロ' },
+      JPY: { zh: '日元', hk: '日圓', en: 'Japanese yen', ja: '日本円' },
+      GBP: { zh: '英镑', hk: '英鎊', en: 'British pound', ja: '英ポンド' },
+      HKD: { zh: '港币', hk: '港幣', en: 'Hong Kong dollar', ja: '香港ドル' },
+      KRW: { zh: '韩元', hk: '韓元', en: 'Korean won', ja: '韓国ウォン' },
+      AUD: { zh: '澳元', hk: '澳元', en: 'Australian dollar', ja: '豪ドル' },
+      CAD: { zh: '加元', hk: '加元', en: 'Canadian dollar', ja: 'カナダドル' },
+      CHF: { zh: '瑞士法郎', hk: '瑞士法郎', en: 'Swiss franc', ja: 'スイスフラン' },
+      SGD: { zh: '新加坡元', hk: '新加坡元', en: 'Singapore dollar', ja: 'シンガポールドル' },
+      TWD: { zh: '新台币', hk: '新台幣', en: 'New Taiwan dollar', ja: '台湾ドル' },
+      MOP: { zh: '澳门元', hk: '澳門元', en: 'Macanese pataca', ja: 'マカオ・パタカ' },
+      THB: { zh: '泰铢', hk: '泰銖', en: 'Thai baht', ja: 'タイバーツ' }
+    };
+    const currencyLang = () => {
+      const lang = document.documentElement.lang || 'zh-CN';
+      if (lang.startsWith('en')) return 'en';
+      if (lang.startsWith('ja')) return 'ja';
+      if (lang === 'zh-HK' || lang === 'zh-TW') return 'hk';
+      return 'zh';
+    };
+    const currencyName = (currency) => (CURRENCY_NAMES[currency.code] || {})[currencyLang()] || currency.name;
+
     function optionsMarkup() {
       return CURRENCIES.map((currency) =>
-        `<option value="${currency.code}">${currency.code} · ${currency.name}</option>`
+        `<option value="${currency.code}">${currency.code} · ${currencyName(currency)}</option>`
       ).join('');
     }
 
@@ -8775,6 +8865,15 @@ document.addEventListener('fnzhi:tabchange', (event) => {
     rateTo.innerHTML = optionsMarkup();
     rateFrom.value = 'USD';
     rateTo.value = 'CNY';
+    document.addEventListener('fnzhi:langchange', () => {
+      const from = rateFrom.value;
+      const to = rateTo.value;
+      rateFrom.innerHTML = optionsMarkup();
+      rateTo.innerHTML = optionsMarkup();
+      rateFrom.value = from;
+      rateTo.value = to;
+      updateRateConverter();
+    });
 
     function updateRateSource() {
       const online = rateState.online;
@@ -12501,7 +12600,7 @@ const FNLOG_I18N = {
   '倒计时结束': ['倒數計時結束', 'Countdown finished', 'カウントダウン終了'],
   '候选': ['候選', 'Candidates', '候補'],
   '先在板上写一个字符': ['先在板上寫一個字元', 'Write a character on the pad first', 'まずボードに 1 文字書いてください'],
-  '先算 Δ=b²−4ac。Δ&gt;0 有两个实根，Δ=0 有重根，Δ&lt;0 给出一对共轭复根；结果可发送到图像标记。': ['先算 Δ=b²−4ac。Δ&gt;0 有兩個實根，Δ=0 有重根，Δ&lt;0 給出一對共軛複根；結果可發送到圖像標記。', 'Start with Δ=b²−4ac. Δ&gt;0 gives two real roots, Δ=0 a repeated root, and Δ&lt;0 a pair of conjugate complex roots; results can be sent to the graph as markers.', 'まず Δ=b²−4ac を計算します。Δ&gt;0 なら 2 つの実根、Δ=0 なら重根、Δ&lt;0 なら共役な複素根の組になります。結果はグラフのマーカーに送れます。'],
+  '先算 Δ=b²−4ac。Δ>0 有两个实根，Δ=0 有重根，Δ<0 给出一对共轭复根；结果可发送到图像标记。': ['先算 Δ=b²−4ac。Δ>0 有兩個實根，Δ=0 有重根，Δ<0 給出一對共軛複根；結果可發送到圖像標記。', 'Start with Δ=b²−4ac. Δ>0 gives two real roots, Δ=0 a repeated root, and Δ<0 a pair of conjugate complex roots; results can be sent to the graph as markers.', 'まず Δ=b²−4ac を計算します。Δ>0 なら 2 つの実根、Δ=0 なら重根、Δ<0 なら共役な複素根の組になります。結果はグラフのマーカーに送れます。'],
   '先识别出一个表达式': ['先識別出一個表達式', 'Recognize an expression first', 'まず式を認識してください'],
   '先输入一个表达式': ['先輸入一個表達式', 'Enter an expression first', 'まず式を入力してください'],
   '八进制': ['八進制', 'Octal', '8 進数'],
@@ -13316,7 +13415,10 @@ Object.assign(FNLOG_I18N, {
     group.className = 'theme-segment';
     group.id = 'langGroup';
     group.setAttribute('role', 'group');
-    group.setAttribute('aria-label', '语言');
+    const langAria = { 'zh-CN': '语言', 'zh-HK': '語言', 'en-US': 'Language', 'ja-JP': '言語' };
+    const syncLangAria = () => group.setAttribute('aria-label', langAria[document.documentElement.lang] || '语言');
+    syncLangAria();
+    document.addEventListener('fnzhi:langchange', syncLangAria);
     [['zh-CN', '简体中文'], ['zh-HK', '繁體中文'], ['en-US', 'English'], ['ja-JP', '日本語']]
       .forEach(([code, name]) => {
         const button = document.createElement('button');
@@ -14301,6 +14403,20 @@ Object.assign(FNLOG_I18N, {
         </div>
       </div>`;
     document.body.appendChild(dialog);
+    const fnTabsAria = { 'zh-CN': '快速输入分类', 'zh-HK': '快速輸入分類', 'en-US': 'Quick input categories', 'ja-JP': 'クイック入力カテゴリ' };
+    const fnTabsEl = dialog.querySelector('#fnTabs');
+    if (fnTabsEl) fnTabsEl.setAttribute('aria-label', fnTabsAria[document.documentElement.lang] || fnTabsAria['zh-CN']);
+    const fnAriaMap = {
+      'zh-CN': { colors: '曲线颜色', items: '快速输入', keys: '数字与运算符' },
+      'zh-HK': { colors: '曲線顏色', items: '快速輸入', keys: '數字與運算子' },
+      'en-US': { colors: 'Curve colors', items: 'Quick input', keys: 'Numbers and operators' },
+      'ja-JP': { colors: '曲線の色', items: 'クイック入力', keys: '数字と演算子' }
+    };
+    const fnAria = fnAriaMap[document.documentElement.lang] || fnAriaMap['zh-CN'];
+    [['#fnColors', fnAria.colors], ['#fnItems', fnAria.items], ['#fnKeypad', fnAria.keys]].forEach(([sel, label]) => {
+      const el = dialog.querySelector(sel);
+      if (el) el.setAttribute('aria-label', label);
+    });
 
     draft = dialog.querySelector('#fnDraft');
     title = dialog.querySelector('#fnDialogTitle');
