@@ -3600,6 +3600,344 @@ html.theme-light .fn-key { border-color: rgba(0, 0, 0, .18); }
 .brand-mark svg { width: 100%; height: 100%; }
 /* [内测版] 切换不做动画，避免低端机掉帧 */
 
+
+/* [4.1] 历史记录独立面板 */
+.history-backdrop{position:fixed;inset:0;z-index:155;background:rgba(0,0,0,.42);display:none}
+body.history-open .history-backdrop{display:block}
+body.history-open{overflow:hidden}
+#historyClose{display:none}
+.history-head-actions{display:flex;align-items:center;gap:12px}
+@media (max-width:899px){
+  body.calc-mode .calc-aside .history-card{display:none}
+  body.history-open .history-card{
+    display:flex;flex-direction:column;position:fixed;left:0;right:0;bottom:0;z-index:160;
+    max-height:78dvh;margin:0;padding:28px 20px calc(20px + env(safe-area-inset-bottom));
+    background:var(--bg);border-radius:22px 22px 0 0;
+    box-shadow:0 -24px 70px rgba(0,0,0,.35);overflow-y:auto;
+  }
+  body.history-open .history-card::before{
+    content:'';position:absolute;top:10px;left:50%;transform:translateX(-50%);
+    width:38px;height:4px;border-radius:2px;background:var(--line-strong);
+  }
+  body.history-open .history-card .history-list{max-height:none}
+  #historyClose{display:inline}
+}
+
+</style>
+
+<style id="fn41-ui">
+/* ===== FnLog 4.1：其余六页新 UI（手机） ===== */
+@media (max-width: 1600px) {
+  body:not(.calc-mode) .app { padding-top: 84px !important; padding-bottom: 48px !important; }
+  body:not(.calc-mode) .section-head { display: block !important; margin: 0 0 24px !important; }
+  body:not(.calc-mode) .section-head .eyebrow { display: none !important; }
+  body:not(.calc-mode) .section-head h2 {
+    font-size: 34px !important; line-height: 1.08 !important; font-weight: 700 !important;
+    letter-spacing: -.045em !important;
+  }
+  body:not(.calc-mode) .section-head .sub {
+    margin-top: 9px !important; font-size: 13px !important; line-height: 1.7 !important;
+    color: var(--muted) !important;
+  }
+  body:not(.calc-mode) .panel { padding-left: 2px; padding-right: 2px; }
+  body:not(.calc-mode) .card {
+    background: transparent !important; border: 0 !important; box-shadow: none !important;
+    border-radius: 0 !important; padding: 0 !important;
+  }
+  body:not(.calc-mode) .card + .card {
+    margin-top: 32px !important; padding-top: 26px !important;
+    border-top: 1px solid var(--line) !important;
+  }
+  body:not(.calc-mode) .card h3 { font-size: 24px !important; font-weight: 650 !important; letter-spacing: -.03em !important; }
+
+  /* 输入 */
+  body:not(.calc-mode) .panel .text-field,
+  body:not(.calc-mode) .panel .number-field,
+  body:not(.calc-mode) .panel .select-field,
+  body:not(.calc-mode) .panel .stats-input,
+  body:not(.calc-mode) .panel .var-editor {
+    background: var(--fill) !important; border: 0 !important; border-radius: 14px !important;
+    padding: 14px 16px !important; font-size: 15px !important; color: var(--ink) !important;
+    box-shadow: none !important;
+  }
+  body:not(.calc-mode) .panel .stats-input { min-height: 112px; line-height: 1.6; }
+  body:not(.calc-mode) .panel input[type="text"],
+  body:not(.calc-mode) .panel input[type="number"],
+  body:not(.calc-mode) .panel .eq-card input {
+    background: var(--fill) !important; border: 0 !important; border-radius: 12px !important;
+    padding: 10px 12px !important; color: var(--ink) !important;
+  }
+  body:not(.calc-mode) .panel .field-label,
+  body:not(.calc-mode) .panel .stats-label,
+  body:not(.calc-mode) .panel .eq-coeff-hint,
+  body:not(.calc-mode) .panel .field-help,
+  body:not(.calc-mode) .panel .conv-foot,
+  body:not(.calc-mode) .panel .graph-side-note {
+    color: var(--muted) !important; font-size: 12px !important; line-height: 1.7 !important;
+  }
+
+  /* 分段控件 */
+  body:not(.calc-mode) .panel .convert-tabs {
+    display: inline-flex !important; width: auto !important; gap: 4px !important;
+    padding: 4px !important; background: var(--fill) !important; border: 0 !important;
+    border-radius: 999px !important; margin-bottom: 22px;
+  }
+  body:not(.calc-mode) .panel .convert-tab {
+    border: 0 !important; background: transparent !important; color: var(--muted) !important;
+    border-radius: 999px !important; padding: 8px 14px !important; font-size: 13px !important;
+  }
+  body:not(.calc-mode) .panel .convert-tab.is-active {
+    background: var(--ink) !important; color: var(--bg) !important;
+  }
+
+  /* 按钮 */
+  body:not(.calc-mode) .panel .primary-btn,
+  body:not(.calc-mode) .panel .eq-submit,
+  body:not(.calc-mode) .panel .timer-btn.primary {
+    background: var(--ink) !important; color: var(--bg) !important; border: 0 !important;
+    border-radius: 999px !important; min-height: 48px; font-weight: 600 !important;
+    box-shadow: none !important;
+  }
+  body:not(.calc-mode) .panel .secondary-btn,
+  body:not(.calc-mode) .panel .ghost-btn,
+  body:not(.calc-mode) .panel .timer-btn,
+  body:not(.calc-mode) .panel .swap-btn {
+    background: var(--fill) !important; color: var(--ink) !important; border: 0 !important;
+    border-radius: 999px !important; min-height: 44px; box-shadow: none !important;
+  }
+  body:not(.calc-mode) .panel .text-btn { color: var(--muted) !important; }
+  body:not(.calc-mode) .panel .eq-submit { width: 100%; margin-top: 18px; }
+
+  /* 小药丸 */
+  body:not(.calc-mode) .panel .preset-chip,
+  body:not(.calc-mode) .panel .template-chip,
+  body:not(.calc-mode) .panel .base-chip,
+  body:not(.calc-mode) .panel .x0-chip,
+  body:not(.calc-mode) .panel .hw-chip,
+  body:not(.calc-mode) .panel .timer-quick,
+  body:not(.calc-mode) .panel .curve-add,
+  body:not(.calc-mode) .panel .curve-remove {
+    background: var(--fill) !important; border: 0 !important; border-radius: 999px !important;
+    padding: 8px 12px !important; color: var(--muted) !important;
+  }
+  body:not(.calc-mode) .panel .base-chip.is-active,
+  body:not(.calc-mode) .panel .preset-chip:hover {
+    background: var(--ink) !important; color: var(--bg) !important;
+  }
+
+  /* 图像 */
+  #panel-graph .graph-card { margin: 0; }
+  #panel-graph .function-area { margin-bottom: 22px; }
+  #panel-graph .f-input {
+    display: flex; align-items: center; gap: 8px; padding: 8px;
+    background: var(--fill); border-radius: 18px;
+  }
+  #panel-graph .f-input .f-prefix { padding-left: 8px; font-size: 15px; color: var(--muted); }
+  #panel-graph #graphExpr {
+    flex: 1; padding: 10px 6px !important; font-size: 17px !important;
+    background: transparent !important; border: 0 !important; box-shadow: none !important;
+  }
+  #panel-graph .f-insert, #panel-graph .plot-btn {
+    background: var(--ink) !important; color: var(--bg) !important; border: 0 !important;
+    border-radius: 999px !important; padding: 10px 14px !important;
+  }
+  #panel-graph .curve-bar, #panel-graph .preset-row, #panel-graph .template-row { margin-top: 12px; }
+  #panel-graph .graph-wrap {
+    border: 1px solid var(--line) !important; border-radius: 20px; overflow: hidden;
+    background: #0a0a0a;
+  }
+  #panel-graph .graph-foot { margin-top: 10px; font-size: 11px; color: var(--muted); }
+  #panel-graph .graph-layout { gap: 0; }
+  #panel-graph .derivative-panel {
+    margin-top: 30px; padding-top: 26px; border-top: 1px solid var(--line);
+  }
+  #panel-graph .side-head h3 { font-size: 24px !important; }
+  #panel-graph .metric-box {
+    background: var(--fill) !important; border: 0 !important; border-radius: 16px !important;
+  }
+  #panel-graph .deriv-formula, #panel-graph .tangent-line {
+    background: var(--fill); border-radius: 14px; border: 0 !important;
+  }
+
+  /* 换算 */
+  #panel-convert .field-grid { gap: 14px; }
+  #panel-convert .base-results { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 18px; }
+  #panel-convert .base-results > * {
+    background: var(--fill) !important; border: 0 !important; border-radius: 16px !important;
+    padding: 16px !important;
+  }
+  #panel-convert .rate-result-card {
+    background: var(--fill) !important; border: 0 !important; border-radius: 20px !important;
+    padding: 22px !important;
+  }
+  #panel-convert .rate-amount { font-size: 40px !important; line-height: 1.1; }
+
+  /* 手写 */
+  #panel-hand .hw-layout { gap: 30px; }
+  #panel-hand .hw-card { margin: 0; }
+  #panel-hand .hw-head h3 { font-size: 26px !important; }
+  #panel-hand .hw-board {
+    border-radius: 24px !important; border: 1px solid var(--line) !important;
+    min-height: 300px;
+  }
+  #panel-hand .hw-main-actions { margin-top: 14px; }
+  #panel-hand .hw-aside { margin-top: 0; }
+  #panel-hand .hw-output-card { margin: 0; }
+  #panel-hand .hw-expression {
+    background: var(--fill) !important; border-radius: 16px !important;
+    padding: 18px !important; font-size: 20px !important; min-height: 88px;
+  }
+  #panel-hand .hw-hint-card {
+    border-top: 1px solid var(--line) !important; padding-top: 24px !important;
+  }
+
+  /* 方程 */
+  #panel-equation .eq-mode-tabs { margin-bottom: 24px; }
+  #panel-equation .eq-card { margin: 0; }
+  #panel-equation .eq-top { margin-bottom: 14px; }
+  #panel-equation .eq-rows > * {
+    background: transparent !important; border: 0 !important;
+    border-bottom: 1px solid var(--line) !important; border-radius: 0 !important;
+    padding: 12px 0 !important;
+  }
+  #panel-equation .eq-aside { margin-top: 32px; }
+  #panel-equation .solution-body {
+    background: var(--fill) !important; border-radius: 18px !important;
+    padding: 20px !important; min-height: 150px;
+  }
+  #panel-equation .method-card {
+    border-top: 1px solid var(--line) !important; padding-top: 24px !important;
+  }
+  #panel-equation .mode-switch { background: var(--fill); border-radius: 999px; padding: 4px; }
+  #panel-equation .mode-switch button { border-radius: 999px; border: 0 !important; }
+  #panel-equation .mode-switch button.is-active { background: var(--ink) !important; color: var(--bg) !important; }
+
+  /* 计时 */
+  #panel-timer .timer-card { margin: 0; }
+  #panel-timer .timer-tabs { margin-bottom: 26px; }
+  #panel-timer .timer-caption { font-size: 12px; letter-spacing: .04em; color: var(--muted); }
+  #panel-timer .timer-display { font-size: 76px; line-height: 1; letter-spacing: -.04em; }
+  #panel-timer .timer-duration-grid { gap: 10px; margin-top: 24px; }
+  #panel-timer .timer-field {
+    background: var(--fill); border-radius: 14px; padding: 10px 12px;
+  }
+  #panel-timer .timer-field input {
+    background: transparent !important; border: 0 !important; padding: 0 !important;
+  }
+  #panel-timer .timer-actions { gap: 10px; margin-top: 20px; }
+  #panel-timer .timer-aside { margin-top: 32px; }
+  #panel-timer .timer-today-grid { border: 0 !important; gap: 0; }
+  #panel-timer .timer-today-grid > div { border-right: 1px solid var(--line); }
+  #panel-timer .timer-today-grid > div:last-child { border-right: 0; }
+  #panel-timer .timer-today-grid strong { font-size: 38px; }
+  #panel-timer .timer-side-card + .timer-side-card {
+    border-top: 1px solid var(--line) !important; padding-top: 24px !important;
+  }
+
+  /* 统计 */
+  #panel-stats .stats-card { margin: 0; }
+  #panel-stats .stats-head h3 { font-size: 26px !important; }
+  #panel-stats .stats-actions { margin-top: 16px; gap: 10px; }
+  #panel-stats .stats-results { margin-top: 20px; }
+  #panel-stats .stats-card + .stats-card {
+    border-top: 1px solid var(--line) !important; padding-top: 28px !important;
+  }
+  #panel-stats .reg-grid { gap: 18px; }
+}
+
+@media (min-width: 900px) {
+  body:not(.calc-mode) .app { padding-top: 0 !important; padding-bottom: 48px !important; }
+  body:not(.calc-mode) .main { padding-top: 27px !important; }
+  body:not(.calc-mode) .panel { max-width: 960px; margin: 0 auto; }
+  body:not(.calc-mode) .section-head { margin-bottom: 26px !important; }
+  body:not(.calc-mode) .section-head h2 { font-size: 38px !important; }
+  body.calc-mode #panel-calc .calc-card {
+    background: transparent !important; border: 0 !important; box-shadow: none !important;
+    border-radius: 0 !important; padding: 0 !important;
+  }
+  body.calc-mode #panel-calc .calc-aside .card {
+    background: transparent !important; border: 0 !important; box-shadow: none !important;
+    border-radius: 0 !important; padding: 0 !important;
+  }
+  body.calc-mode #panel-calc .calc-aside .card + .card {
+    border-top: 1px solid var(--line) !important;
+    padding-top: 24px !important; margin-top: 28px !important;
+  }
+  body.calc-mode #panel-calc .calc-aside { gap: 28px !important; }
+  body.calc-mode #panel-calc .keypad {
+    grid-template-columns: repeat(5, 56px) !important; gap: 12px !important;
+    justify-content: center !important;
+  }
+  body.calc-mode #panel-calc .keypad .key {
+    width: 56px !important; height: 56px !important; max-width: none !important;
+    border-radius: 50% !important; border: 0 !important;
+    background: #2c2c2e !important; color: #f5f5f7 !important;
+    font-size: 17px !important; padding: 0 !important;
+  }
+  body.calc-mode #panel-calc .keypad .key.trig,
+  body.calc-mode #panel-calc .keypad .key.fn { font-size: 14px !important; }
+  body.calc-mode #panel-calc .keypad .key.equals {
+    background: #f5f5f7 !important; color: #000 !important; font-size: 22px !important;
+  }
+  body.calc-mode #panel-calc .calc-display {
+    background: var(--fill); border-radius: 18px; padding: 18px !important; margin-bottom: 18px;
+  }
+  body.calc-mode #panel-calc .calc-kicker { font-size: 11px; letter-spacing: .12em; }
+  body.calc-mode #panel-calc .calc-input { font-size: 20px !important; }
+  body.calc-mode #panel-calc .calc-result { font-size: 44px !important; }
+}
+</style>
+
+
+<style id="fn41-eq">
+@media (max-width:899px){
+#panel-equation .eq-mode-tabs{display:flex !important;width:100% !important;max-width:100%;overflow-x:auto;scrollbar-width:none}
+  #panel-equation .eq-mode-tabs::-webkit-scrollbar{display:none}
+  #panel-equation .eq-mode-tabs .convert-tab{flex:0 0 auto;white-space:nowrap;font-size:12px;padding:8px 12px}
+  #panel-equation .mode-switch{display:inline-flex;max-width:100%;overflow-x:auto;white-space:nowrap;scrollbar-width:none}
+  #panel-equation .mode-switch::-webkit-scrollbar{display:none}
+  #panel-equation .mode-switch button{white-space:nowrap;font-size:12px;padding:6px 10px}
+  #panel-equation .eq-top{display:flex;flex-wrap:wrap;gap:12px}
+}
+</style>
+
+<style id="fn41-ui2">
+@media (max-width:899px){
+  #panel-graph .derivative-panel{
+    background:transparent !important; border:0 !important;
+    border-top:1px solid var(--line) !important; border-radius:0 !important;
+    box-shadow:none !important;
+  }
+}
+</style>
+<script>
+document.addEventListener('fnzhi:tabchange', () => {
+  window.scrollTo(0, 0);
+});
+</script>
+
+<style id="fn41-tablet-fix">
+@media (min-width:900px){
+  body:not(.calc-mode) #panel-graph .derivative-panel{
+    background:transparent !important; border:0 !important;
+    border-left:1px solid var(--line) !important; border-radius:0 !important;
+    box-shadow:none !important; margin-top:0 !important; padding-top:0 !important;
+    padding-left:28px !important;
+  }
+}
+</style>
+
+<style id="fn41-calc-aside">
+@media (max-width:899px){
+  body.calc-mode .calc-aside .var-card{
+    background:transparent !important; border:0 !important; box-shadow:none !important;
+    border-radius:0 !important; padding:0 !important; margin-top:28px !important;
+  }
+  body.calc-mode .calc-aside .var-card .card-head h3{font-size:22px !important;font-weight:650 !important}
+  body.calc-mode .calc-aside .var-editor{
+    background:var(--fill) !important; border:0 !important; border-radius:14px !important; padding:14px !important;
+  }
+}
 </style>
 </head>
 
@@ -3627,7 +3965,7 @@ html.theme-light .fn-key { border-color: rgba(0, 0, 0, .18); }
     </div>
     <div class="top-meta">
       <div class="live-pill"><span class="live-dot" aria-hidden="true"></span><span>本地运算</span></div>
-      <span class="version-tag">VERSION / Beta 4.0</span>
+      <span class="version-tag">VERSION / Beta 4.1</span>
       <button type="button" class="theme-trigger" id="themeTrigger" aria-label="外观设置" aria-haspopup="dialog" aria-expanded="false">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-2.83 2.83-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 .6 1.7 1.7 0 0 0-.4 1.1V21h-4v-.09a1.7 1.7 0 0 0-1.1-1.6 1.7 1.7 0 0 0-1.88.34l-.06.06-2.83-2.83.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-.6-1 1.7 1.7 0 0 0-1.1-.4H3v-4h.09a1.7 1.7 0 0 0 1.6-1.1 1.7 1.7 0 0 0-.34-1.88l-.06-.06 2.83-2.83.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-.6 1.7 1.7 0 0 0 .4-1.1V3h4v.09a1.7 1.7 0 0 0 1.1 1.6 1.7 1.7 0 0 0 1.88-.34l.06-.06 2.83 2.83-.06.06A1.7 1.7 0 0 0 19.4 9c.16.35.38.68.66.96.28.28.61.5.96.66H21v4h-.09a1.7 1.7 0 0 0-1.51 1.38Z"/></svg>
       </button>
@@ -3767,7 +4105,10 @@ html.theme-light .fn-key { border-color: rgba(0, 0, 0, .18); }
           <div class="card history-card">
             <div class="card-head">
               <h3>最近计算</h3>
-              <button type="button" class="text-btn" id="clearHistory">清空</button>
+              <div class="history-head-actions">
+                <button type="button" class="text-btn" id="historyClose">完成</button>
+                <button type="button" class="text-btn" id="clearHistory">清空</button>
+              </div>
             </div>
             <!-- [Beta-3.1] 历史搜索与收藏筛选 -->
             <div class="history-tools">
@@ -12982,7 +13323,7 @@ Object.assign(FNLOG_I18N, {
   const exportData = async () => {
     const payload = {
       app: 'FnLog',
-      version: 'Beta 4.0',
+      version: 'Beta 4.1',
       exportedAt: new Date().toISOString(),
       data: collectKeys()
     };
@@ -14532,9 +14873,34 @@ Object.assign(FNLOG_I18N, {
     const trigger = document.getElementById('themeTrigger');
     if (trigger) trigger.click();
   });
+  const historyCardEl = panel.querySelector('.history-card');
+  const calcAsideEl = panel.querySelector('.calc-aside');
+  const historyBackdrop = document.createElement('div');
+  historyBackdrop.className = 'history-backdrop';
+  historyBackdrop.id = 'historyBackdrop';
+  document.body.appendChild(historyBackdrop);
+  const closeHistory = () => {
+    document.body.classList.remove('history-open');
+    if (calcAsideEl && historyCardEl && historyCardEl.parentElement === document.body) {
+      calcAsideEl.insertBefore(historyCardEl, calcAsideEl.firstChild);
+    }
+  };
+  window.__fnlogCloseHistory = closeHistory;
   document.getElementById('calcHistoryBtn')?.addEventListener('click', () => {
-    const card = panel.querySelector('.history-card');
-    if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (window.matchMedia('(max-width: 899px)').matches) {
+      if (historyCardEl) {
+        document.body.appendChild(historyCardEl);
+        historyCardEl.scrollTop = 0;
+      }
+      document.body.classList.add('history-open');
+    } else if (historyCardEl) {
+      historyCardEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  });
+  historyBackdrop.addEventListener('click', closeHistory);
+  document.getElementById('historyClose')?.addEventListener('click', closeHistory);
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') closeHistory();
   });
 
   const fx = document.getElementById('calcFxBtn');
@@ -14599,6 +14965,7 @@ Object.assign(FNLOG_I18N, {
   if (titleEl) titleEl.textContent = TITLES[activeTab()] || '计算';
   const openSheet = () => {
     if (!sheet) return;
+    if (window.__fnlogCloseHistory) window.__fnlogCloseHistory();
     lastFocused = document.activeElement;
     const current = activeTab();
     list.querySelectorAll('.calc-sheet-item[data-module]').forEach((item) => {

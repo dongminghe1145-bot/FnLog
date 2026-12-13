@@ -84,7 +84,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 1000
   if (scrollWidth > innerWidth) throw new Error(`horizontal overflow ${scrollWidth} > ${innerWidth}`);
 
   const version = await page.textContent('.version-tag');
-  if (!version.includes('Beta 4.0')) throw new Error(`unexpected version tag: ${version}`);
+  if (!version.includes('Beta 4.1')) throw new Error(`unexpected version tag: ${version}`);
 
   await go('convert');
   await page.click('#convertTabRate');
@@ -111,6 +111,10 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 1000
   await page.press('#calcInput', 'Enter');
   await page.waitForTimeout(250);
   if ((await page.$$('.history-row')).length < 1) throw new Error('history row not rendered');
+  if (!(await page.isVisible('#historySearch'))) {
+    await page.click('#calcHistoryBtn');
+    await page.waitForTimeout(250);
+  }
   await page.fill('#historySearch', 'zzz');
   await page.waitForTimeout(150);
   if ((await page.$$('.history-row')).length !== 0) throw new Error('history search did not filter');
@@ -119,6 +123,10 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 1000
   await page.click('.history-row .history-flag');
   await page.waitForTimeout(150);
   if (!(await page.$('.history-flag.is-on'))) throw new Error('history pin did not toggle');
+  if (await page.isVisible('#historyClose')) {
+    await page.click('#historyClose');
+    await page.waitForTimeout(200);
+  }
 
   // [Beta-3.1] 跨模块发送：计算器 → 图像
   await page.fill('#calcInput', 'sin(x)');

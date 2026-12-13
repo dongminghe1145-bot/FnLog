@@ -5,7 +5,7 @@
 >
 > **请前往 [Releases](https://github.com/dongminghe1145-bot/FnLog/releases) 页面，在对应版本的 “Assets” 中下载：**
 >
-> ### [`FnLog-Beta-3.2-android-universal.apk`](https://github.com/dongminghe1145-bot/FnLog/releases)
+> ### [`FnLog-Beta-4.1-android-universal.apk`](https://github.com/dongminghe1145-bot/FnLog/releases)
 >
 > **不要点击 “Code → Download ZIP”**，那是源代码，不能直接安装。
 >
@@ -13,13 +13,13 @@
 
 | 我想…… | 去哪里 |
 |---|---|
-| 安装 Android 测试版 | **Releases → Assets → `FnLog-Beta-3.2-android-universal.apk`** |
+| 安装 Android 测试版 | **Releases → Assets → `FnLog-Beta-4.1-android-universal.apk`** |
 | 查看/编译源码 | **Code → Download ZIP** 或 `git clone` |
 | 反馈问题 | **Issues** |
 
 一个离线优先、单文件网页 + Android WebView 壳的数学工作台。
 
-**状态：Beta 4.0（Beta）**  
+**状态：Beta 4.1（Beta）**  
 应用名：FnLog  
 包名：`com.mathlab.functionworkshop`
 
@@ -37,7 +37,7 @@
 - Apple Dark / Apple Light、跟随系统
 - 六种 Apple 强调色 + 深色白色 / 浅色黑色
 - 手机与 8.3 / 10.9 / 11 / 12.9 英寸平板适配
-- 自绘 FN 品牌标识、应用图标、原生启动页
+- FnLog 波形标识、新应用图标、无启动浮层
 
 ## 目录
 
@@ -73,6 +73,14 @@ cd android && ./build.sh
 - 不要把 `.jks`、`.keystore`、密码、`.env` 提交到 Git。
 - 建议在 GitHub Actions 中使用 Secrets，或只在本地构建签名 APK。
 - 正式 keystore 丢失后，后续版本无法覆盖升级；请单独离线备份。
+
+## Beta 4.1
+
+- **其余六页新 UI**：图像、换算、手写、方程、计时、统计统一为大标题、无卡片、药丸控件。
+- **历史记录面板**：手机端点历史按钮从底部拉起；不再藏在键盘下方。
+- **平板新布局**：保留标签栏，内容去卡片；计算器保留分栏与圆键。
+- **切页回顶**：切换模块后回到顶部。
+- 包含 Beta 4.0 的新计算器、FnLog 品牌、Muse 53 项修复、原生 saveFile。
 
 ## Beta 4.0
 
