@@ -3744,7 +3744,7 @@ body.history-open{overflow:hidden}
   #panel-graph .curve-bar, #panel-graph .preset-row, #panel-graph .template-row { margin-top: 12px; }
   #panel-graph .graph-wrap {
     border: 1px solid var(--line) !important; border-radius: 20px; overflow: hidden;
-    background: #0a0a0a;
+    background: var(--canvas-bg);
   }
   #panel-graph .graph-foot { margin-top: 10px; font-size: 11px; color: var(--muted); }
   #panel-graph .graph-layout { gap: 0; }
@@ -3979,6 +3979,28 @@ document.addEventListener('fnzhi:tabchange', () => {
 
 <style id="fn41-dialog-wrap">
 .fn-tabs { flex-wrap: wrap !important; overflow: visible !important; gap: 6px !important; }
+</style>
+
+<style id="fn41-light-fixes">
+html.theme-light body.calc-mode #panel-calc .keypad .key {
+  background: #f2f2f7 !important; color: #000 !important;
+}
+html.theme-light body.calc-mode #panel-calc .keypad .key.equals {
+  background: #000 !important; color: #fff !important;
+}
+</style>
+<script>
+document.addEventListener('fnzhi:tabchange', (event) => {
+  if (!event.detail || event.detail.tab !== 'graph') return;
+  setTimeout(() => {
+    document.dispatchEvent(new CustomEvent('fnzhi:themechange', { detail: {} }));
+    window.dispatchEvent(new Event('resize'));
+  }, 80);
+});
+</script>
+
+<style id="fn41-dialog-scroll">
+@media (max-width:899px){ .fn-body { padding-bottom: 74px !important; } }
 </style>
 </head>
 
