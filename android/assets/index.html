@@ -3939,6 +3939,34 @@ document.addEventListener('fnzhi:tabchange', () => {
   }
 }
 </style>
+
+<style id="fn41-pill-center">
+/* 所有胶囊类按钮：文字水平/垂直居中 */
+.convert-tab,
+.mode-switch button,
+.fn-tab,
+.base-chip,
+.preset-chip,
+.template-chip,
+.hw-chip,
+.timer-quick,
+.x0-chip,
+.curve-add,
+.curve-remove,
+.eq-count-badge {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-align: center !important;
+  line-height: 1 !important;
+}
+/* 函数输入弹窗：函数键与数字键统一 5 列、同间距 */
+.fn-items {
+  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+}
+.fn-keypad { gap: 8px !important; }
+</style>
 </head>
 
 <body>
