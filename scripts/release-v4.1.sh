@@ -8,6 +8,6 @@ git push origin v4.1
 gh release create v4.1 \
   android/output/FnLog-Beta-4.1-android-universal.apk \
   /sdcard/Download/DSH-Go/FnLog-Beta-4.1.html \
-  /sdcard/Download/DSH-Go/FnLog-Beta-4.1-Changelog.md \
+  /sdcard/Download/DSH-Go/FnLog-Beta-4.1-Changelog-Bilingual.md \
   --title "FnLog Beta 4.1" \
-  --notes-file docs/Beta-4.1-release-notes.md
+  --notes-file docs/Beta-4.1-release-notes-bilingual.md
