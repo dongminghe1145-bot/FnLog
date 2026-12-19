@@ -350,8 +350,9 @@
   }
   .mono { font-family: var(--mono); }
   .text-btn {
-    color: var(--muted-2);
-    font-size: 10.5px;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
     transition: color .2s;
   }
   .text-btn:hover { color: var(--mint); }
@@ -383,11 +384,12 @@
   .ghost-btn {
     height: 34px;
     padding: 0 11px;
-    color: var(--muted);
-    border: 1px solid var(--line);
-    background: transparent;
-    font-size: 11px;
+    color: var(--ink);
+    border: 1px solid var(--line-strong);
+    background: var(--fill);
+    font-size: 12px;
     font-weight: 600;
+    opacity: 1;
   }
   .ghost-btn:hover { color: var(--ink); border-color: var(--line-strong); background: var(--fill); }
   .primary-btn:active, .secondary-btn:active, .ghost-btn:active { transform: translateY(1px) scale(.99); }
@@ -399,7 +401,7 @@
     font-weight: 600;
     letter-spacing: .02em;
   }
-  .field-help { margin: 7px 0 0; color: var(--muted-2); font-size: 10px; line-height: 1.55; }
+  .field-help { margin: 7px 0 0; color: var(--muted-2); font-size: 12px; line-height: 1.55; }
   .form-error {
     display: flex;
     align-items: flex-start;
@@ -465,11 +467,11 @@
   }
   .mode-switch button {
     min-width: 38px;
-    height: 24px;
+    height: 28px;
     border-radius: 6px;
-    color: var(--muted-2);
+    color: var(--muted);
     font-family: var(--mono);
-    font-size: 9px;
+    font-size: 12px;
     font-weight: 700;
     letter-spacing: .03em;
   }
@@ -502,7 +504,7 @@
     width: 100%;
     height: 47px;
     padding: 17px 0 0;
-    overflow: hidden;
+    overflow: visible;
     border: 0;
     outline: 0;
     color: var(--ink);
@@ -514,13 +516,15 @@
     text-align: right;
     text-overflow: clip;
     white-space: nowrap;
+    box-sizing: border-box;
   }
   .calc-input::placeholder {
     color: var(--muted-2);
     font-family: var(--sans);
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 400;
     letter-spacing: 0;
+    opacity: 1;
   }
   .calc-result-line {
     display: flex;
@@ -682,7 +686,7 @@
     text-align: center;
   }
   .history-empty svg { width: 21px; height: 21px; opacity: .65; }
-  .history-empty p { margin: 0; font-size: 10.5px; }
+  .history-empty p { margin: 0; font-size: 12px; }
   .history-empty span { color: var(--muted-2); font-family: var(--mono); font-size: 8px; letter-spacing: .12em; }
   .history-item {
     display: block;
@@ -725,7 +729,7 @@
     font-weight: 650;
   }
   .note-card h3 svg { width: 14px; height: 14px; color: var(--mint); }
-  .note-card p { margin: 8px 0 0; color: var(--muted-2); font-size: 10px; line-height: 1.7; }
+  .note-card p { margin: 8px 0 0; color: var(--muted-2); font-size: 12px; line-height: 1.7; }
   .note-card p + p { margin-top: 4px; }
   .note-card code {
     color: var(--ink);
@@ -860,10 +864,10 @@
     font-size: 9px;
     letter-spacing: .08em;
   }
-  .param-hint { color: var(--muted-2); font-size: 8.5px; line-height: 1.4; }
+  .param-hint { color: var(--muted); font-size: 12px; line-height: 1.4; }
   .param-controls { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 6px; }
   .param-field { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-  .param-field > span { color: var(--muted); font-size: 8px; }
+  .param-field > span { color: var(--muted); font-size: 12px; }
   .param-field input {
     width: 63px;
     height: 29px;
@@ -890,15 +894,15 @@
   }
   .param-apply:hover { border-color: var(--mint-line); background: var(--mint-soft); }
   .param-slider-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
-  .param-slider-row label { color: var(--muted); font-size: 8.5px; white-space: nowrap; }
+  .param-slider-row label { color: var(--muted); font-size: 12px; white-space: nowrap; }
   .param-slider-row input[type="range"] {
     flex: 1 1 auto;
     min-width: 80px;
     height: 22px;
     accent-color: var(--mint);
   }
-  .param-k-current { color: var(--ink); font-family: var(--mono); font-size: 9px; white-space: nowrap; }
-  .param-error { margin-top: 6px; color: var(--red); font-size: 9px; line-height: 1.45; }
+  .param-k-current { color: var(--ink); font-family: var(--mono); font-size: 12px; white-space: nowrap; }
+  .param-error { margin-top: 6px; color: var(--red); font-size: 12px; line-height: 1.45; }
   .param-error:empty { display: none; }
   .legend-line.family { background: var(--mint-line); }
   .graph-error {
@@ -915,7 +919,7 @@
     align-items: stretch;
     padding-top: 13px;
   }
-  .graph-stage { min-width: 0; display: flex; flex-direction: column; }
+  .graph-stage { min-width: 0; display: flex; flex-direction: column; gap: 0; }
   .graph-wrap {
     position: relative;
     flex: 1 1 auto;
@@ -927,6 +931,19 @@
     background: var(--canvas-bg);
     box-shadow: none;
   }
+  .graph-chrome {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+    padding: 8px 8px 6px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--fill-faint);
+    z-index: 2;
+  }
   #graphCanvas {
     display: block;
     width: 100%;
@@ -936,20 +953,21 @@
   }
   #graphCanvas.is-dragging { cursor: grabbing; }
   .graph-toolbar {
-    position: absolute;
-    top: 9px;
-    right: 9px;
+    position: static;
+    top: auto;
+    right: auto;
     z-index: 3;
     display: flex;
-    flex-direction: column;
+    flex-direction: row;
+    flex: 0 0 auto;
     gap: 3px;
     padding: 3px;
     border: 1px solid var(--line-strong);
     border-radius: 9px;
     background: var(--fill-strong);
-    box-shadow: 0 5px 16px var(--shade);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
   }
   .tool-btn {
     display: grid;
@@ -966,17 +984,18 @@
   .tool-btn:hover { color: var(--mint-strong); background: var(--mint-soft); }
   .tool-btn svg { width: 14px; height: 14px; }
   .graph-legend {
-    position: absolute;
-    top: 12px;
-    left: 12px;
+    position: static;
+    top: auto;
+    left: auto;
     z-index: 2;
     display: flex;
     flex-direction: column;
+    flex: 1 1 auto;
     gap: 4px;
     pointer-events: none;
     color: var(--muted);
     font-family: var(--mono);
-    font-size: 9px;
+    font-size: 11px;
     line-height: 1.4;
   }
   .legend-item { display: flex; align-items: center; gap: 6px; }
@@ -984,39 +1003,40 @@
   .legend-line.deriv { background: var(--violet); height: 1.5px; }
   .legend-line.tangent { height: 1px; background: repeating-linear-gradient(90deg, var(--amber) 0 3px, transparent 3px 5px); }
   .graph-ranges {
-    position: absolute;
-    bottom: 9px;
-    left: 10px;
+    position: static;
+    bottom: auto;
+    left: auto;
     z-index: 2;
-    max-width: calc(100% - 60px);
-    padding: 4px 7px;
+    max-width: none;
+    padding: 4px 8px;
     overflow: hidden;
     border: 1px solid var(--line);
     border-radius: 5px;
-    color: var(--muted-2);
-    background: var(--fill-strong);
+    color: var(--muted);
+    background: var(--fill);
     font-family: var(--mono);
-    font-size: 8px;
+    font-size: 11px;
     line-height: 1.4;
     letter-spacing: .015em;
     white-space: nowrap;
     text-overflow: ellipsis;
-    backdrop-filter: blur(5px);
+    backdrop-filter: none;
     pointer-events: none;
   }
   .graph-foot {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
+    flex-wrap: wrap;
+    gap: 8px 12px;
     min-height: 21px;
     padding: 8px 2px 0;
     color: var(--muted-2);
-    font-size: 9.5px;
+    font-size: 12px;
     line-height: 1.4;
   }
   .graph-foot span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .trace-text { color: var(--muted); font-family: var(--mono); font-size: 9.5px; text-align: right; }
+  .trace-text { color: var(--muted); font-family: var(--mono); font-size: 12px; text-align: right; }
   .derivative-panel {
     display: flex;
     flex-direction: column;
@@ -1043,7 +1063,7 @@
     font-style: italic;
   }
   .side-head h3 { font-size: 12.5px; }
-  .side-head p { margin: 1px 0 0; color: var(--muted-2); font-size: 8.5px; letter-spacing: .02em; }
+  .side-head p { margin: 1px 0 0; color: var(--muted-2); font-size: 12px; letter-spacing: .02em; }
   .side-badge {
     margin-left: auto;
     padding: 2px 6px;
@@ -1069,7 +1089,7 @@
     scrollbar-width: thin;
     scrollbar-color: var(--muted-2) transparent;
   }
-  .deriv-formula .formula-label { display: block; color: var(--muted-2); font-size: 8px; letter-spacing: .05em; }
+  .deriv-formula .formula-label { display: block; color: var(--muted-2); font-size: 12px; letter-spacing: .05em; }
   .deriv-formula code { display: block; overflow-wrap: anywhere; }
   .x0-line { display: flex; align-items: center; gap: 6px; }
   .x0-line label { color: var(--violet); font-family: var(--mono); font-size: 11px; }
@@ -1087,7 +1107,7 @@
   }
   #x0Input:focus { border-color: var(--violet-line); }
   #x0Input.is-invalid { border-color: var(--red-line); background: var(--red-soft); }
-  .x0-line .ghost-btn { flex: 0 0 auto; height: 31px; padding: 0 8px; font-size: 9.5px; }
+  .x0-line .ghost-btn { flex: 0 0 auto; height: 34px; padding: 0 10px; font-size: 12px; }
   .metric-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
   .metric-box {
     padding: 8px 9px;
@@ -1095,7 +1115,7 @@
     border-radius: 8px;
     background: var(--fill-faint);
   }
-  .metric-box span { display: block; color: var(--muted-2); font-family: var(--mono); font-size: 8px; }
+  .metric-box span { display: block; color: var(--muted-2); font-family: var(--mono); font-size: 12px; }
   .metric-box strong {
     display: block;
     margin-top: 2px;
@@ -1116,14 +1136,14 @@
     color: var(--amber);
     background: var(--amber-soft);
     font-family: var(--mono);
-    font-size: 9px;
+    font-size: 12px;
     line-height: 1.55;
-    white-space: nowrap;
+    white-space: normal;
     scrollbar-width: thin;
     scrollbar-color: var(--muted-2) transparent;
   }
   .toggle-list { display: flex; flex-direction: column; gap: 7px; padding-top: 1px; }
-  .toggle-row { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 10px; cursor: pointer; }
+  .toggle-row { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 12px; cursor: pointer; }
   .toggle-row input { width: 14px; height: 14px; margin: 0; accent-color: var(--mint); }
   .toggle-row .toggle-color { width: 12px; height: 2px; margin-left: auto; border-radius: 1px; background: var(--violet); }
   .toggle-row:last-child .toggle-color { height: 1px; background: repeating-linear-gradient(90deg, var(--amber) 0 3px, transparent 3px 5px); }
@@ -1136,7 +1156,7 @@
   .quick-x0-label {
     margin-right: 2px;
     color: var(--muted-2);
-    font-size: 8.5px;
+    font-size: 12px;
   }
   .x0-chip {
     height: 23px;
@@ -1150,7 +1170,7 @@
     transition: color .16s, border-color .16s, background .16s;
   }
   .x0-chip:hover { color: var(--violet); border-color: var(--violet-line); background: var(--violet-soft); }
-  .graph-side-note { margin: 0; color: var(--muted-2); font-size: 8.5px; line-height: 1.55; }
+  .graph-side-note { margin: 0; color: var(--muted-2); font-size: 12px; line-height: 1.55; }
   .graph-foot .mobile-hint { display: none; }
 
   /* ---------- converter ---------- */
@@ -1206,7 +1226,7 @@
   }
   select option { color: var(--ink); background: var(--field-bg); }
   .base-quick { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; margin-top: 11px; }
-  .base-quick span { margin-right: 2px; color: var(--muted-2); font-size: 9px; }
+  .base-quick span { margin-right: 2px; color: var(--muted-2); font-size: 12px; }
   .base-chip {
     min-width: 31px;
     height: 25px;
@@ -1227,7 +1247,7 @@
     border-radius: 13px;
     background: var(--fill-faint);
   }
-  .base-side-title { color: var(--muted); font-size: 10px; font-weight: 600; }
+  .base-side-title { color: var(--muted); font-size: 12px; font-weight: 600; }
   .base-side-value {
     margin-top: 8px;
     overflow-wrap: anywhere;
@@ -1237,7 +1257,7 @@
     line-height: 1.4;
     letter-spacing: -.035em;
   }
-  .base-side-meta { margin-top: 7px; color: var(--muted-2); font-size: 9px; line-height: 1.6; }
+  .base-side-meta { margin-top: 7px; color: var(--muted-2); font-size: 12px; line-height: 1.6; }
   .base-results {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -1324,7 +1344,7 @@
   .refresh-btn { flex: 1 1 auto; }
   .refresh-btn svg { width: 13px; height: 13px; }
   .refresh-btn.is-loading svg { animation: spin 1s linear infinite; }
-  .rate-inline-error { margin-top: 9px; color: var(--red); font-size: 10px; line-height: 1.5; }
+  .rate-inline-error { margin-top: 9px; color: var(--red); font-size: 12px; line-height: 1.5; }
   .rate-inline-error:empty { display: none; }
   .rate-result-card {
     position: relative;
@@ -1413,15 +1433,15 @@
   .eq-count-badge {
     color: var(--muted);
     font-family: var(--mono);
-    font-size: 8.5px;
+    font-size: 12px;
     letter-spacing: .03em;
   }
   .eq-actions { display: flex; gap: 4px; }
   /* [FIX] 方程系数角度制提示（与 evaluateUserNumber 的 rad 保持一致） */
   .eq-coeff-hint {
     margin: 9px 2px -5px;
-    color: var(--muted-2);
-    font-size: 9px;
+    color: var(--muted);
+    font-size: 12px;
     line-height: 1.5;
     text-align: right;
   }
@@ -1506,7 +1526,7 @@
     text-align: center;
   }
   .solution-empty svg { width: 29px; height: 29px; opacity: .50; }
-  .solution-empty p { margin: 0; font-size: 10px; line-height: 1.6; }
+  .solution-empty p { margin: 0; font-size: 12px; line-height: 1.6; }
   .solution-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(67px, 1fr));
@@ -1520,7 +1540,7 @@
     background: var(--fill);
     text-align: center;
   }
-  .solution-var { color: var(--muted); font-family: var(--mono); font-size: 10px; }
+  .solution-var { color: var(--muted); font-family: var(--mono); font-size: 12px; }
   .solution-val {
     display: block;
     margin-top: 4px;
@@ -1554,7 +1574,7 @@
   .method-card { padding: 14px 16px; }
   .method-card h3 { display: flex; align-items: center; gap: 7px; font-size: 11px; }
   .method-card h3 svg { width: 13px; height: 13px; color: var(--blue); }
-  .method-card p { margin: 7px 0 0; color: var(--muted-2); font-size: 9.5px; line-height: 1.75; }
+  .method-card p { margin: 7px 0 0; color: var(--muted-2); font-size: 12px; line-height: 1.75; }
   .method-card code { color: var(--muted); font-family: var(--mono); }
 
   /* ---------- handwriting ---------- */
@@ -1567,7 +1587,7 @@
   .hw-card { padding: 17px; }
   .hw-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 11px; }
   .hw-head h3 { font-size: 13px; }
-  .hw-head p { margin: 3px 0 0; color: var(--muted-2); font-size: 9.5px; }
+  .hw-head p { margin: 3px 0 0; color: var(--muted-2); font-size: 12px; }
   .hw-badge {
     padding: 3px 7px;
     border: 1px solid var(--violet-line);
@@ -1649,7 +1669,7 @@
     margin-top: 9px;
     flex-wrap: wrap;
   }
-  .candidate-label { color: var(--muted-2); font-size: 9px; }
+  .candidate-label { color: var(--muted-2); font-size: 12px; }
   .candidate {
     display: grid;
     place-items: center;
@@ -1666,7 +1686,7 @@
   }
   .candidate:hover { color: var(--mint); border-color: var(--mint-line); background: var(--mint-soft); }
   .candidate.is-selected { color: var(--mint); border-color: var(--mint-line); background: var(--mint-soft); }
-  .candidate-hint { color: var(--muted-2); font-size: 9px; line-height: 1.5; }
+  .candidate-hint { color: var(--muted-2); font-size: 12px; line-height: 1.5; }
   .hw-aside { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
   .hw-output-card { padding: 15px; }
   .hw-output-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
@@ -1691,7 +1711,7 @@
     scrollbar-width: thin;
     scrollbar-color: var(--muted-2) transparent;
   }
-  .hw-expression .placeholder { color: var(--muted-2); font-family: var(--sans); font-size: 10px; line-height: 1.6; }
+  .hw-expression .placeholder { color: var(--muted-2); font-family: var(--sans); font-size: 12px; line-height: 1.6; }
   .hw-caret {
     display: inline-block;
     width: 2px;
@@ -1704,7 +1724,7 @@
     animation: blink 1.15s steps(1) infinite;
   }
   .hw-edit-row { display: flex; gap: 5px; margin-top: 8px; flex-wrap: wrap; }
-  .hw-quick-label { margin: 14px 0 6px; color: var(--muted-2); font-size: 8.5px; letter-spacing: .02em; }
+  .hw-quick-label { margin: 14px 0 6px; color: var(--muted-2); font-size: 12px; letter-spacing: .02em; }
   .hw-quick { display: flex; flex-wrap: wrap; gap: 5px; }
   .hw-chip {
     height: 26px;
@@ -1723,9 +1743,9 @@
   .hw-cta button { height: 38px; padding: 0 8px; font-size: 10.5px; }
   .hw-cta svg { width: 13px; height: 13px; }
   .hw-hint-card { padding: 14px 15px; background: var(--fill-faint); }
-  .hw-hint-card h3 { display: flex; align-items: center; gap: 6px; font-size: 10.5px; color: var(--muted); }
+  .hw-hint-card h3 { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
   .hw-hint-card h3 svg { width: 12px; height: 12px; color: var(--amber); }
-  .hw-hint-card p { margin: 7px 0 0; color: var(--muted-2); font-size: 9px; line-height: 1.75; }
+  .hw-hint-card p { margin: 7px 0 0; color: var(--muted); font-size: 12px; line-height: 1.75; }
   .hw-hint-card code { color: var(--muted); font-family: var(--mono); }
 
   /* ---------- footer / overlays ---------- */
@@ -1835,7 +1855,7 @@
     .section-head { margin-bottom: 12px; gap: 12px; }
     .section-head h2 { font-size: 22px; }
     .eyebrow { margin-bottom: 5px; font-size: 8px; letter-spacing: .15em; }
-    .section-head .sub { margin-top: 5px; font-size: 10.5px; line-height: 1.55; }
+    .section-head .sub { margin-top: 5px; font-size: 12px; line-height: 1.55; }
     .card { border-radius: 18px; }
     .calc-card, .graph-card, .convert-card, .eq-card, .hw-card { padding: 12px; }
     .calc-display { border-radius: 13px; padding: 11px 12px 9px; }
@@ -1858,30 +1878,30 @@
     .f-prefix { font-size: 12px; }
     #graphExpr { font-size: 14px; }
     /* [FIX] 小屏上收紧绝对值插入按钮，保持输入区可用 */
-    .f-insert { height: 24px; padding: 0 5px; font-size: 9px; }
-    .plot-btn { height: 31px; padding: 0 9px; font-size: 10px; }
+    .f-insert { height: 28px; padding: 0 8px; font-size: 12px; }
+    .plot-btn { height: 34px; padding: 0 10px; font-size: 12px; }
     .plot-btn svg { display: none; }
-    .preset-chip { height: 24px; font-size: 9px; }
+    .preset-chip { height: 28px; font-size: 12px; }
     /* [FIX] v1.3 小屏参数面板收紧 */
     .parameter-panel { padding: 9px 10px; margin-top: 8px; }
     .param-field input { width: 55px; height: 27px; font-size: 10.5px; }
-    .param-apply { height: 27px; padding: 0 8px; font-size: 8.5px; }
+    .param-apply { height: 30px; padding: 0 8px; font-size: 12px; }
     .param-slider-row { gap: 6px; }
-    .param-slider-row label, .param-k-current { font-size: 8px; }
+    .param-slider-row label, .param-k-current { font-size: 12px; }
     .graph-wrap { height: 306px; min-height: 260px; border-radius: 12px; }
-    .graph-ranges { font-size: 7.5px; max-width: calc(100% - 54px); }
-    .graph-foot { font-size: 8.5px; gap: 8px; }
+    .graph-ranges { font-size: 11px; max-width: none; }
+    .graph-foot { font-size: 12px; gap: 8px; }
     .graph-foot > span:first-child { display: none; }
     .graph-foot .mobile-hint { display: inline; }
-    .trace-text { margin-left: auto; font-size: 8.5px; }
+    .trace-text { margin-left: auto; font-size: 12px; }
     .graph-toolbar { top: 7px; right: 7px; flex-direction: row; padding: 2px; }
     .tool-btn { width: 27px; height: 27px; }
-    .graph-legend { top: 9px; left: 9px; font-size: 8px; }
+    .graph-legend { font-size: 11px; }
     .derivative-panel { display: flex; padding: 12px; gap: 9px; border-radius: 12px; }
     .side-head { width: 100%; }
-    .deriv-formula { max-height: 81px; font-size: 10.5px; }
+    .deriv-formula { max-height: 110px; font-size: 12px; }
     .toggle-list { width: 100%; gap: 14px; }
-    .graph-side-note { font-size: 8px; }
+    .graph-side-note { font-size: 12px; }
     .convert-tabs { margin-bottom: 13px; }
     .field-grid { grid-template-columns: 1fr 100px; gap: 7px; }
     .text-field { height: 45px; font-size: 15px; }
@@ -1890,24 +1910,24 @@
     .base-results { grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 12px; }
     .result-tile { padding: 9px 11px 10px; }
     .tile-value { font-size: 12.5px; max-height: 57px; }
-    .conv-foot { margin-top: 11px; padding-top: 9px; font-size: 9px; }
+    .conv-foot { margin-top: 11px; padding-top: 9px; font-size: 12px; }
     .rate-currency-row { gap: 5px; }
     .swap-btn { width: 33px; height: 33px; margin-bottom: 6px; }
     .select-field { font-size: 12px; padding: 0 27px 0 10px; background-position: right 9px center; }
     .rate-result-card { min-height: 172px; padding: 16px; border-radius: 13px; }
     .rate-amount { font-size: 33px; }
     .rate-actions { margin-top: 11px; }
-    .rate-equation { font-size: 9px; margin-top: 9px; }
-    .rate-source { margin-top: 11px; padding-top: 9px; font-size: 8.5px; }
+    .rate-equation { font-size: 12px; margin-top: 9px; }
+    .rate-source { margin-top: 11px; padding-top: 9px; font-size: 12px; }
     .eq-card { padding: 12px; }
     .eq-top { gap: 7px; }
     .eq-row { padding: 7px 6px; gap: 2px; }
     .eq-index { flex-basis: 16px; }
     .coef { width: 43px; flex-basis: 43px; height: 35px; padding: 0 3px; font-size: 12px; }
     .coef.eq-b { width: 47px; flex-basis: 47px; }
-    .eq-plus { flex-basis: 7px; font-size: 9px; }
-    .eq-equals { flex-basis: 10px; font-size: 10px; }
-    .eq-var { font-size: 10px; }
+    .eq-plus { flex-basis: 10px; font-size: 12px; }
+    .eq-equals { flex-basis: 12px; font-size: 12px; }
+    .eq-var { font-size: 12px; }
     .eq-submit { margin-top: 10px; height: 42px; }
     .eq-aside { display: flex; flex-direction: column; gap: 9px; }
     .solution-card { min-height: 0; padding: 14px; }
@@ -1942,7 +1962,7 @@
     .coef.eq-b { width: 43px; flex-basis: 43px; }
     .eq-row { padding: 7px 4px; }
     .eq-plus { flex-basis: 6px; }
-    .hw-main-actions .ghost-btn { padding: 0 8px; font-size: 10px; }
+    .hw-main-actions .ghost-btn { padding: 0 10px; font-size: 12px; }
   }
   /* [FIX] v1.2 横屏紧凑布局：压缩页头，并把显示屏与键盘改为左右双栏 */
   @media (orientation: landscape) and (max-height: 500px) {
@@ -1969,7 +1989,7 @@
     #panel-calc .calc-input { height: 34px; padding-top: 12px; font-size: 18px; }
     #panel-calc .calc-result-line { min-height: 33px; margin-top: 2px; padding-top: 4px; }
     #panel-calc .calc-result { font-size: 24px; }
-    #panel-calc .calc-message { min-height: 12px; font-size: 8.5px; }
+    #panel-calc .calc-message { min-height: 14px; font-size: 12px; }
     #panel-calc .calc-copy { width: 21px; height: 21px; }
     #panel-calc .keypad {
       grid-column: 2;
@@ -2033,7 +2053,7 @@
   .var-card .card-head { margin-bottom: 7px; }
   .var-card h3 { font-size: 12px; }
   .var-count { color: var(--mint); font-family: var(--mono); font-size: 9px; }
-  .var-help, .var-foot { color: var(--muted); font-size: 8.5px; line-height: 1.55; }
+  .var-help, .var-foot { color: var(--muted); font-size: 12px; line-height: 1.55; }
   .var-help code { color: var(--ink); }
   .var-foot { margin-top: 5px; color: var(--muted-2); }
   .var-editor {
@@ -2073,7 +2093,7 @@
   .eq2-layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 14px; align-items: start; }
   .quad-inputs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .quad-field, .numeric-field { display: flex; flex-direction: column; gap: 4px; }
-  .quad-field span, .numeric-field span { color: var(--muted); font-family: var(--mono); font-size: 8px; }
+  .quad-field span, .numeric-field span { color: var(--muted); font-family: var(--mono); font-size: 12px; }
   .quad-field input, .numeric-field input {
     width: 100%; height: 34px; padding: 0 9px;
     border: 1px solid var(--line); border-radius: 7px; outline: 0;
@@ -2084,7 +2104,25 @@
   .numeric-field.wide { grid-column: span 2; }
   .quad-result .stat-line, .quad-root-line { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px dashed var(--line); font-size: 11px; }
   .quad-root-line strong { color: var(--mint); font-family: var(--mono); }
-  .quad-steps { margin-top: 8px; padding: 9px 10px; border-radius: 8px; background: var(--mint-faint); border: 1px solid var(--mint-soft); color: var(--muted); font-family: var(--mono); font-size: 9px; line-height: 1.65; white-space: pre-wrap; }
+
+  .quad-root-line.quad-reveal {
+    opacity: 0;
+    transform: translateY(5px);
+    animation: fnQuadReveal .32s ease forwards;
+  }
+  .quad-root-line.quad-reveal:nth-child(1) { animation-delay: .04s; }
+  .quad-root-line.quad-reveal:nth-child(2) { animation-delay: .10s; }
+  .quad-root-line.quad-reveal:nth-child(3) { animation-delay: .16s; }
+  .quad-root-line.quad-reveal:nth-child(4) { animation-delay: .22s; }
+  .quad-root-line.quad-reveal:nth-child(5) { animation-delay: .28s; }
+  @keyframes fnQuadReveal {
+    to { opacity: 1; transform: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .quad-root-line.quad-reveal { animation: none; opacity: 1; transform: none; }
+  }
+
+  .quad-steps { margin-top: 8px; padding: 9px 10px; border-radius: 8px; background: var(--mint-faint); border: 1px solid var(--mint-soft); color: var(--muted); font-family: var(--mono); font-size: 12px; line-height: 1.65; white-space: pre-wrap; }
   .eq-send-btn { margin-top: 9px; width: 100%; }
   @media (max-width: 900px) { .eq2-layout { grid-template-columns: 1fr; } }
 
@@ -2138,13 +2176,13 @@
   .timer-quick { height: 24px; padding: 0 8px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--muted); font-family: var(--mono); font-size: 8.5px; }
   .timer-quick:hover { color: var(--mint); border-color: var(--mint-line); }
   .lap-list { max-height: 168px; overflow: auto; margin: 10px auto 0; max-width: 420px; border-top: 1px solid var(--line); }
-  .lap-empty { padding: 12px 0; color: var(--muted-2); font-size: 9px; }
+  .lap-empty { padding: 12px 0; color: var(--muted-2); font-size: 12px; }
   .lap-row { display: grid; grid-template-columns: 44px 1fr 1fr; gap: 8px; padding: 7px 4px; border-bottom: 1px dashed var(--line); color: var(--muted); font-family: var(--mono); font-size: 9px; text-align: left; }
   .lap-row strong { color: var(--ink); font-weight: 500; }
   .timer-aside { display: flex; flex-direction: column; gap: 12px; }
   .timer-side-card { padding: 14px; }
   .timer-side-card h3 { margin-bottom: 10px; font-size: 12px; }
-  .timer-side-card p { color: var(--muted); font-size: 9px; line-height: 1.65; }
+  .timer-side-card p { color: var(--muted); font-size: 12px; line-height: 1.65; }
   .timer-side-note { margin-top: 7px; color: var(--muted-2) !important; font-size: 8px !important; }
   .timer-today-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .timer-today-grid div { padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--mint-faint); text-align: center; }
@@ -2167,7 +2205,7 @@
   .stats-card { padding: 16px; }
   .stats-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
   .stats-head h3 { font-size: 14px; }
-  .stats-label { display: flex; flex-direction: column; gap: 5px; color: var(--muted); font-size: 9px; }
+  .stats-label { display: flex; flex-direction: column; gap: 5px; color: var(--muted); font-size: 12px; }
   .stats-input {
     width: 100%; min-height: 82px; padding: 9px 10px; resize: vertical;
     border: 1px solid var(--line); border-radius: 8px; outline: 0;
@@ -2176,7 +2214,7 @@
   .stats-input:focus { border-color: var(--mint-line); }
   .stats-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; margin-top: 10px; }
   .stats-results { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
-  .stats-empty { color: var(--muted-2); font-size: 9px; line-height: 1.55; text-align: center; padding: 12px 6px; }
+  .stats-empty { color: var(--muted-2); font-size: 12px; line-height: 1.55; text-align: center; padding: 12px 6px; }
   .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
   .stat-grid div { padding: 7px 8px; border: 1px solid var(--line); border-radius: 7px; background: var(--line); }
   .stat-grid span { display: block; color: var(--muted); font-size: 8px; margin-bottom: 2px; }
@@ -2307,22 +2345,23 @@
   }
   .template-label {
     margin-right: 2px;
-    color: var(--muted);
+    color: var(--ink);
     font-family: var(--mono);
-    font-size: 8px;
+    font-size: 12px;
+    font-weight: 600;
   }
   .template-chip {
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    height: 26px;
-    padding: 0 10px;
+    height: 30px;
+    padding: 0 12px;
     border: 1px solid var(--line);
     border-radius: 999px;
     background: transparent;
     color: var(--muted);
     font-family: var(--mono);
-    font-size: 9px;
+    font-size: 12px;
   }
   .template-chip .template-icon { font-family: -apple-system, "Noto Sans CJK SC", sans-serif; font-size: 12px; line-height: 1; }
   .template-chip[data-graph-template="heart"] { --template-color: var(--pink); }
@@ -2370,7 +2409,7 @@
   .legend-line.template { background: var(--template-accent, var(--pink)); }
   @media (max-width: 540px) {
     .template-info { padding: 9px 10px; }
-    .template-formula { font-size: 8.5px; }
+    .template-formula { font-size: 12px; }
     .template-chip { height: 25px; padding: 0 8px; }
   }
 
@@ -2521,8 +2560,8 @@
   .key:hover { background: var(--fill-strong); border-color: var(--line); }
   .key:active { transform: none; background: var(--pressed); }
   .key.fn {
-    color: var(--muted);
-    border-color: transparent;
+    color: var(--ink);
+    border-color: var(--line);
     background: var(--fill);
   }
   .key.fn:hover { color: var(--ink); border-color: var(--line); background: var(--fill-strong); }
@@ -3386,6 +3425,21 @@ html.theme-light {
     font-size: 64px; font-weight: 500; letter-spacing: -.03em;
   }
   body.calc-mode .calc-message { display: none !important; }
+  body.calc-mode .calc-result.is-error {
+    font-size: clamp(18px, 5.2vw, 28px) !important;
+    line-height: 1.25 !important;
+    white-space: normal !important;
+    word-break: break-word;
+  }
+  body.calc-mode .calc-input {
+    overflow: visible !important;
+    padding-right: 2px !important;
+  }
+  body.calc-mode .calc-input::placeholder {
+    font-size: 12px !important;
+    opacity: 1 !important;
+    letter-spacing: 0 !important;
+  }
   body.calc-mode #calcSendRow { display: none !important; }
 /* ===== [内测版] 全局左上角导航 ===== */
 @media (max-width: 899px) {
@@ -3705,7 +3759,7 @@ body.history-open{overflow:hidden}
     background: var(--fill) !important; color: var(--ink) !important; border: 0 !important;
     border-radius: 999px !important; min-height: 44px; box-shadow: none !important;
   }
-  body:not(.calc-mode) .panel .text-btn { color: var(--muted) !important; }
+  body:not(.calc-mode) .panel .text-btn { color: var(--ink) !important; opacity: 1 !important; font-size: 12px !important; }
   body:not(.calc-mode) .panel .eq-submit { width: 100%; margin-top: 18px; }
 
   /* 小药丸 */
@@ -3875,7 +3929,15 @@ body.history-open{overflow:hidden}
     font-size: 17px !important; padding: 0 !important;
   }
   body.calc-mode #panel-calc .keypad .key.trig,
-  body.calc-mode #panel-calc .keypad .key.fn { font-size: 14px !important; }
+  body.calc-mode #panel-calc .keypad .key.fn {
+    font-size: 14px !important;
+    color: #f5f5f7 !important;
+    opacity: 1 !important;
+  }
+  html.theme-light body.calc-mode #panel-calc .keypad .key.trig,
+  html.theme-light body.calc-mode #panel-calc .keypad .key.fn {
+    color: #1c1c1e !important;
+  }
   body.calc-mode #panel-calc .keypad .key.equals {
     background: #f5f5f7 !important; color: #000 !important; font-size: 22px !important;
   }
@@ -3888,6 +3950,117 @@ body.history-open{overflow:hidden}
 }
 </style>
 
+
+</style>
+<style id="fnlog-fix-contrast">
+/* Readable type floor for phone users: hints, labels, steps, secondary controls */
+.section-head .sub,
+.field-label, .field-help, .note-card p,
+.eq-coeff-hint, .eq-count-badge, .quad-steps, .method-card p,
+.solution-empty p, .stats-empty, .stats-empty p,
+.param-hint, .param-field > span, .param-slider-row label, .param-k-current, .param-error, .param-title, .param-apply,
+.template-label, .template-chip, .preset-chip, .f-insert, .plot-btn,
+.graph-foot, .graph-foot span, .trace-text, .graph-side-note, .mobile-hint,
+.side-head p, .side-badge, .formula-label, .metric-box span, .tangent-line,
+.toggle-row, .quick-x0-label, .x0-chip, .graph-legend, .graph-ranges,
+.hw-head p, .hw-hint-card h3, .hw-hint-card p, .hw-quick-label, .hw-expression .placeholder,
+.candidate-label, .candidate-hint, .hw-count,
+.base-quick span, .base-side-title, .base-side-meta, .conv-foot,
+.rate-equation, .rate-source, .rate-inline-error, .rate-code,
+.text-btn, .ghost-btn, .calc-message, .calc-kicker,
+.history-empty p, .history-empty span,
+.solution-var, .solution-detail,
+.coef-label, label[for=quadA], label[for=quadB], label[for=quadC],
+#panel-equation .field-label, #panel-equation .eq-coeff-hint,
+#panel-stats .stats-empty, #panel-stats .text-btn,
+#panel-convert .field-label, #panel-convert .base-side-meta,
+.quad-field span, .numeric-field span,
+.stats-label, .stats-empty, .template-formula, .template-sub,
+.var-help, .var-foot, .timer-side-card p, .lap-empty, .fn-dialog-hint,
+#panel-hand .hw-hint-card p, #panel-hand .hw-head p {
+  font-size: 12px !important;
+  line-height: 1.45 !important;
+}
+.template-chip { height: 30px !important; padding: 0 12px !important; }
+.preset-chip { height: 28px !important; font-size: 12px !important; }
+.x0-chip { height: 28px !important; padding: 0 10px !important; font-size: 12px !important; }
+.param-apply { height: 30px !important; font-size: 12px !important; }
+.f-insert, .plot-btn { font-size: 12px !important; }
+.side-badge { font-size: 11px !important; padding: 3px 7px !important; }
+.deriv-formula { font-size: 12px !important; }
+.deriv-formula .formula-label { font-size: 12px !important; }
+.metric-box span { font-size: 12px !important; }
+.tangent-line { font-size: 12px !important; white-space: normal !important; }
+.side-head p { font-size: 12px !important; }
+.toggle-row { font-size: 12px !important; }
+.graph-side-note, .graph-foot, .trace-text, .mobile-hint { font-size: 12px !important; }
+.quad-steps { font-size: 12px !important; }
+.eq-coeff-hint, .eq-count-badge { font-size: 12px !important; }
+.method-card p, .solution-empty p { font-size: 12px !important; }
+.hw-hint-card p, .hw-head p, .hw-quick-label, .candidate-label, .candidate-hint { font-size: 12px !important; }
+.base-quick span, .base-side-title, .base-side-meta, .conv-foot,
+.rate-equation, .rate-source, .rate-inline-error { font-size: 12px !important; }
+#panel-equation .mode-switch button { font-size: 12px !important; }
+#hwUndoStroke, #hwClearInk, #statsCopy { font-size: 12px !important; }
+#hwUndoStroke:not(:disabled), #hwClearInk:not(:disabled), #statsCopy:not(:disabled) {
+  color: var(--ink) !important; opacity: 1 !important;
+}
+/* Quadratic a/b/c field labels */
+#quadForm .field-label,
+#quadForm label,
+#panel-equation .eq-card .field-label { font-size: 12px !important; }
+/* Keep calc placeholder readable and unclipped */
+body.calc-mode #panel-calc .calc-input { overflow: visible !important; }
+body.calc-mode .calc-input::placeholder,
+.calc-input::placeholder { font-size: 12px !important; opacity: 1 !important; }
+/* Mobile overrides that previously shrank type back to 7–10px */
+@media (max-width: 899px) {
+  .section-head .sub,
+  .field-label, .field-help, .note-card p,
+  .eq-coeff-hint, .eq-count-badge, .quad-steps, .method-card p,
+  .solution-empty p, .stats-empty, .stats-empty p,
+  .param-hint, .param-field > span, .param-slider-row label, .param-k-current, .param-error, .param-title, .param-apply,
+  .template-label, .template-chip, .preset-chip, .f-insert, .plot-btn,
+  .graph-foot, .graph-foot span, .trace-text, .graph-side-note, .mobile-hint,
+  .side-head p, .side-badge, .formula-label, .metric-box span, .tangent-line,
+  .toggle-row, .quick-x0-label, .x0-chip,
+  .hw-head p, .hw-hint-card h3, .hw-hint-card p, .hw-quick-label,
+  .candidate-label, .candidate-hint,
+  .base-quick span, .base-side-title, .base-side-meta, .conv-foot,
+  .rate-equation, .rate-source, .rate-inline-error,
+  .text-btn, .ghost-btn, .calc-message,
+  .deriv-formula, .deriv-formula .formula-label {
+    font-size: 12px !important;
+  }
+  .graph-foot { font-size: 12px !important; }
+  .trace-text { font-size: 12px !important; }
+  .graph-side-note { font-size: 12px !important; }
+  .param-slider-row label, .param-k-current { font-size: 12px !important; }
+  .param-apply { font-size: 12px !important; height: 30px !important; }
+  .f-insert, .plot-btn, .preset-chip { font-size: 12px !important; }
+  .template-chip { font-size: 12px !important; height: 30px !important; }
+  .conv-foot, .rate-equation, .rate-source { font-size: 12px !important; }
+  .eq-plus, .eq-equals, .eq-var { font-size: 12px !important; }
+  .eyebrow { font-size: 10px !important; } /* decorative kicker, still bump a bit */
+}
+@media (max-width: 700px) {
+  .section-head .sub, .graph-side-note, .trace-text, .graph-foot,
+  .template-chip, .preset-chip, .hw-hint-card p, .method-card p,
+  .side-head p, .formula-label, .metric-box span, .tangent-line,
+  .eq-coeff-hint, .quad-steps, .field-label, .field-help {
+    font-size: 12px !important;
+  }
+}
+@media (max-width: 420px) {
+  .section-head .sub, .graph-side-note, .trace-text, .graph-foot,
+  .template-chip, .side-head p, .formula-label, .metric-box span,
+  .tangent-line, .eq-coeff-hint, .quad-steps, .hw-hint-card p,
+  .rate-source, .rate-equation, .conv-foot, .base-side-meta {
+    font-size: 12px !important;
+  }
+  body.calc-mode .calc-input::placeholder { font-size: 12px !important; }
+}
+</style>
 
 <style id="fn41-eq">
 @media (max-width:899px){
@@ -4067,9 +4240,243 @@ html.theme-light textarea::placeholder { color: #6e6e73 !important; opacity: 1 !
   #panel-timer .timer-tabs .convert-tab { flex: 0 0 auto !important; }
 }
 </style>
+
+<script>
+(() => {
+  const init = () => {
+    const keypad = document.getElementById('calcKeypad');
+    if (!keypad) return;
+    const tap = () => {
+      const bridge = window.FnLogAndroid;
+      if (bridge && typeof bridge.hapticTap === 'function') {
+        try { bridge.hapticTap(); return; } catch (_) { /* fall through */ }
+      }
+      if (navigator.vibrate) {
+        try { navigator.vibrate(8); } catch (_) { /* ignore */ }
+      }
+    };
+    keypad.addEventListener('pointerdown', (event) => {
+      const key = event.target.closest('.key');
+      if (!key || key.disabled) return;
+      tap();
+    }, { passive: true });
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
+  else init();
+})();
+</script>
+
+<style id="fnlog-fix-round3">
+  /* Disabled secondary controls: still look disabled, but readable in dark mode */
+  #hwUndoStroke:disabled,
+  #hwClearInk:disabled,
+  #statsCopy:disabled {
+    opacity: 0.78 !important;
+    color: var(--ink) !important;
+  }
+  html.theme-dark #hwUndoStroke:disabled,
+  html.theme-dark #hwClearInk:disabled,
+  html.theme-dark #statsCopy:disabled,
+  body.theme-dark #hwUndoStroke:disabled,
+  body.theme-dark #hwClearInk:disabled,
+  body.theme-dark #statsCopy:disabled {
+    opacity: 0.82 !important;
+    color: #d1d1d6 !important;
+  }
+  .tile-name, .tile-name b,
+  .timer-caption span, .timer-phase-line, .timer-field, .timer-field span,
+  .timer-side-note, .timer-today-grid span, .timer-quick,
+  .sendto-label, .hw-chip, .hw-cta button,
+  #panel-stats .stats-actions button,
+  #panel-stats .stats-actions .timer-btn,
+  #panel-stats .stats-actions .text-btn,
+  #statsCopy, #statsCalc, #regCalc, #regSend {
+    font-size: 12px !important;
+  }
+  .hw-chip { height: 30px !important; min-width: 32px !important; padding: 0 9px !important; }
+  .timer-quick { height: 28px !important; }
+  @media (max-width: 899px) {
+    .tile-name, .tile-name b,
+    .timer-caption span, .timer-phase-line, .timer-field, .timer-field span,
+    .timer-side-note, .sendto-label, .hw-chip,
+    #panel-stats .stats-actions button {
+      font-size: 12px !important;
+    }
+  }
+</style>
+
+<style id="fnlog-fix-coef">
+  #eqRows.eq-rows { overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; }
+  #eqRows .eq-row { width: max-content; min-width: 100%; overflow: visible; }
+  #eqRows .coef, #eqRows .coef.eq-b {
+    width: 71px !important; flex: 0 0 71px !important; min-width: 71px;
+    padding: 0 4px !important; font-size: 12px !important; box-sizing: border-box;
+  }
+  .eq-break { display: none; }
+  @media (max-width: 389px) {
+    #eqRows.eq-rows { overflow-x: hidden; width: 100%; }
+    #eqRows .eq-row {
+      width: 100% !important;
+      min-width: 0 !important;
+      max-width: 100%;
+      flex-wrap: wrap;
+      row-gap: 6px;
+    }
+    #eqRows .eq-break {
+      display: block;
+      flex: 0 0 100%;
+      width: 100%;
+      height: 0;
+      margin: 0;
+      padding: 0;
+    }
+    #eqRows .eq-break + .coef { margin-left: 16px; }
+  }
+</style>
+
+<style id="fnSplashStyle">
+  .fn-splash {
+    position: fixed; inset: 0; z-index: 10000;
+    display: flex; align-items: center; justify-content: center;
+    flex-direction: column; gap: 18px;
+    background: var(--bg, #000);
+    color: var(--ink, #fff);
+    transition: opacity .28s ease;
+  }
+  .fn-splash.is-done { opacity: 0; pointer-events: none; }
+  .fn-splash canvas {
+    width: min(78vw, 320px); height: min(28vw, 120px);
+    max-width: 320px; max-height: 120px;
+  }
+  .fn-splash-brand { text-align: center; opacity: 0; transform: translateY(6px); transition: opacity .35s ease, transform .35s ease; }
+  .fn-splash.is-brand-in .fn-splash-brand { opacity: 1; transform: none; }
+  .fn-splash-title { color: var(--ink, #fff); font-size: clamp(28px, 8vw, 36px); font-weight: 700; letter-spacing: -.04em; line-height: 1; }
+  .fn-splash-ver { margin-top: 8px; font-size: 13px; letter-spacing: .18em; color: var(--muted, #8e8e93); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  @media (prefers-reduced-motion: reduce) {
+    .fn-splash { display: none !important; }
+  }
+</style>
+
+
+<style id="fn10-topbar-fit">
+.calc-topbar { gap: 8px !important; }
+.calc-topbar .calc-circle { flex: 0 0 44px !important; min-width: 44px !important; }
+.calc-seg { flex: 0 0 auto !important; min-width: 0 !important; max-width: calc(100% - 104px) !important; }
+.calc-seg button { white-space: nowrap !important; }
+</style>
+<script>
+(() => {
+  const LABELS = {
+    'zh-CN': ['计算', '函数'],
+    'zh-HK': ['計算', '函數'],
+    'en-US': ['Calc', 'Funcs'],
+    'ja-JP': ['計算', '関数']
+  };
+  const apply = () => {
+    const lang = document.documentElement.lang || 'zh-CN';
+    const t = LABELS[lang] || LABELS['zh-CN'];
+    const calc = document.getElementById('calcSegCalc');
+    const func = document.getElementById('calcSegGraph');
+    if (calc) calc.textContent = t[0];
+    if (func) func.textContent = t[1];
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', apply, { once: true });
+  else apply();
+  document.addEventListener('fnzhi:langchange', apply);
+})();
+</script>
 </head>
 
 <body>
+
+<div id="fnSplash" class="fn-splash" role="presentation" aria-hidden="true">
+  <canvas id="fnSplashCanvas" width="640" height="240"></canvas>
+  <div class="fn-splash-brand">
+    <div class="fn-splash-title">FnLog</div>
+    <div class="fn-splash-ver">1.0</div>
+  </div>
+</div>
+<script>
+(() => {
+  const splash = document.getElementById('fnSplash');
+  const canvas = document.getElementById('fnSplashCanvas');
+  const finish = () => {
+    if (!splash || splash.dataset.done === '1') {
+      window.__fnSplashDone = true;
+      return;
+    }
+    splash.dataset.done = '1';
+    splash.classList.add('is-done');
+    window.__fnSplashDone = true;
+    window.dispatchEvent(new CustomEvent('fnzhi:splashdone'));
+    window.setTimeout(() => { try { splash.remove(); } catch (_) {} }, 320);
+  };
+  window.__fnSplashDone = false;
+  window.__fnSplashFinish = finish;
+  const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!splash || !canvas || reduced) {
+    if (splash) splash.remove();
+    window.__fnSplashDone = true;
+    window.dispatchEvent(new CustomEvent('fnzhi:splashdone'));
+    return;
+  }
+  const ctx = canvas.getContext('2d');
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const cssW = canvas.clientWidth || 320;
+  const cssH = canvas.clientHeight || 120;
+  canvas.width = Math.round(cssW * dpr);
+  canvas.height = Math.round(cssH * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const points = [];
+  const n = 160;
+  for (let i = 0; i <= n; i += 1) {
+    const t = i / n;
+    const x = 16 + t * (cssW - 32);
+    const y = cssH / 2 - Math.sin(t * Math.PI * 2) * (cssH * 0.28);
+    points.push([x, y]);
+  }
+  let raf = 0;
+  const start = performance.now();
+  const drawMs = 1100;
+  const brandAt = 380;
+  const holdMs = 220;
+  const step = (now) => {
+    if (splash.dataset.done === '1') return;
+    const elapsed = now - start;
+    if (elapsed >= brandAt) splash.classList.add('is-brand-in');
+    const raw = Math.min(1, Math.max(0, elapsed / drawMs));
+    const progress = 1 - Math.pow(1 - raw, 3);
+    const count = Math.max(2, Math.floor(points.length * progress));
+    ctx.clearRect(0, 0, cssW, cssH);
+    ctx.beginPath();
+    ctx.lineWidth = 2.4;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    const styles = getComputedStyle(document.documentElement);
+    ctx.strokeStyle = (styles.getPropertyValue('--mint') || '#0a84ff').trim() || '#0a84ff';
+    ctx.moveTo(points[0][0], points[0][1]);
+    for (let i = 1; i < count; i += 1) ctx.lineTo(points[i][0], points[i][1]);
+    ctx.stroke();
+    if (raw < 1) {
+      raf = requestAnimationFrame(step);
+      return;
+    }
+    window.setTimeout(finish, holdMs);
+  };
+  const skip = (event) => {
+    if (event) event.preventDefault();
+    cancelAnimationFrame(raf);
+    finish();
+  };
+  splash.addEventListener('pointerdown', skip, { passive: false });
+  window.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' || event.key === 'Enter' || event.key === ' ') skip(event);
+  }, { once: true });
+  raf = requestAnimationFrame(step);
+  window.setTimeout(() => { if (splash.dataset.done !== '1') finish(); }, 1800);
+})();
+</script>
+
 <div class="app-topbar" id="appTopbar">
   <button type="button" class="calc-circle" id="appModules" aria-label="模块列表">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1.6"/><rect x="14" y="4" width="6" height="6" rx="1.6"/><rect x="4" y="14" width="6" height="6" rx="1.6"/><rect x="14" y="14" width="6" height="6" rx="1.6"/></svg>
@@ -4093,7 +4500,7 @@ html.theme-light textarea::placeholder { color: #6e6e73 !important; opacity: 1 !
     </div>
     <div class="top-meta">
       <div class="live-pill"><span class="live-dot" aria-hidden="true"></span><span>本地运算</span></div>
-      <span class="version-tag">VERSION / Beta 4.1</span>
+      <span class="version-tag">VERSION / 1.0</span>
       <button type="button" class="theme-trigger" id="themeTrigger" aria-label="外观设置" aria-haspopup="dialog" aria-expanded="false">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-2.83 2.83-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 .6 1.7 1.7 0 0 0-.4 1.1V21h-4v-.09a1.7 1.7 0 0 0-1.1-1.6 1.7 1.7 0 0 0-1.88.34l-.06.06-2.83-2.83.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-.6-1 1.7 1.7 0 0 0-1.1-.4H3v-4h.09a1.7 1.7 0 0 0 1.6-1.1 1.7 1.7 0 0 0-.34-1.88l-.06-.06 2.83-2.83.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-.6 1.7 1.7 0 0 0 .4-1.1V3h4v.09a1.7 1.7 0 0 0 1.1 1.6 1.7 1.7 0 0 0 1.88-.34l.06-.06 2.83 2.83-.06.06A1.7 1.7 0 0 0 19.4 9c.16.35.38.68.66.96.28.28.61.5.96.66H21v4h-.09a1.7 1.7 0 0 0-1.51 1.38Z"/></svg>
       </button>
@@ -4141,8 +4548,8 @@ html.theme-light textarea::placeholder { color: #6e6e73 !important; opacity: 1 !
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1.6"/><rect x="14" y="4" width="6" height="6" rx="1.6"/><rect x="4" y="14" width="6" height="6" rx="1.6"/><rect x="14" y="14" width="6" height="6" rx="1.6"/></svg>
         </button>
         <div class="calc-seg" role="tablist" aria-label="模块切换">
-          <button type="button" class="is-active" id="calcSegCalc" aria-selected="true">计算</button>
-          <button type="button" id="calcSegGraph" aria-selected="false">函数</button>
+          <button type="button" class="is-active" id="calcSegCalc" aria-selected="true" data-no-i18n>计算</button>
+          <button type="button" id="calcSegGraph" aria-selected="false" data-no-i18n>函数</button>
         </div>
         <button type="button" class="calc-circle" id="calcSettings" aria-label="设置">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 20 7.5v9L12 21 4 16.5v-9L12 3Z"/><circle cx="12" cy="12" r="3"/></svg>
@@ -4369,8 +4776,7 @@ html.theme-light textarea::placeholder { color: #6e6e73 !important; opacity: 1 !
 
         <div class="graph-layout">
           <div class="graph-stage">
-            <div class="graph-wrap" id="graphWrap">
-              <canvas id="graphCanvas" role="img" aria-label="函数图像画布"></canvas>
+            <div class="graph-chrome">
               <div class="graph-legend" aria-hidden="true">
                 <div class="legend-item curve-legend" data-curve-legend="0"><span class="legend-line"></span><span>f₁(x)</span></div>
                 <div class="legend-item curve-legend" data-curve-legend="1" hidden><span class="legend-line"></span><span>f₂(x)</span></div>
@@ -4394,9 +4800,12 @@ html.theme-light textarea::placeholder { color: #6e6e73 !important; opacity: 1 !
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10a8 8 0 1 1 2 6M4 4v6h6"/></svg>
                 </button>
               </div>
-              <div class="graph-ranges" id="graphRanges">x ∈ [−8, 8]　y ∈ [−5, 5]</div>
+            </div>
+            <div class="graph-wrap" id="graphWrap">
+              <canvas id="graphCanvas" role="img" aria-label="函数图像画布"></canvas>
             </div>
             <div class="graph-foot">
+              <div class="graph-ranges" id="graphRanges">x ∈ [−8, 8]　y ∈ [−5, 5]</div>
               <span>拖拽平移 · 双指 / 滚轮缩放 · 点击取点</span>
               <span class="mobile-hint">点击曲线取切点</span>
               <span class="trace-text" id="traceText">点击图像上的点</span>
@@ -4408,7 +4817,7 @@ html.theme-light textarea::placeholder { color: #6e6e73 !important; opacity: 1 !
               <span class="side-glyph" aria-hidden="true">′</span>
               <div>
                 <h3>导数分析</h3>
-                <p>symbolic derivative</p>
+                <p>符号求导</p>
               </div>
               <span class="side-badge" id="derivBadge">解析</span>
             </div>
@@ -4649,8 +5058,8 @@ html.theme-light textarea::placeholder { color: #6e6e73 !important; opacity: 1 !
             </div>
           </div>
           <form id="eqForm" novalidate>
-            <!-- [FIX] 固定按弧度解释系数中的三角函数 -->
-            <p class="eq-coeff-hint">系数按弧度计算</p>
+            <!-- [FIX] 系数三角函数跟随计算器当前 DEG/RAD -->
+            <p class="eq-coeff-hint">系数跟随计算器角度制（DEG/RAD）</p>
             <div class="eq-rows" id="eqRows"></div>
             <div class="form-error eq-error" id="eqError" role="alert"></div>
             <button type="submit" class="eq-submit">
@@ -4691,7 +5100,7 @@ html.theme-light textarea::placeholder { color: #6e6e73 !important; opacity: 1 !
             <div class="eq-actions"><button type="button" class="text-btn" id="quadDemo">填入示例</button></div>
           </div>
           <form id="quadForm" novalidate>
-            <p class="eq-coeff-hint">系数支持已定义变量，按弧度计算</p>
+            <p class="eq-coeff-hint">系数支持已定义变量；三角函数跟随计算器角度制</p>
             <div class="quad-inputs">
               <label class="quad-field"><span>a</span><input id="quadA" type="text" value="1" autocomplete="off"></label>
               <label class="quad-field"><span>b</span><input id="quadB" type="text" value="-3" autocomplete="off"></label>
@@ -5439,6 +5848,56 @@ html.theme-light textarea::placeholder { color: #6e6e73 !important; opacity: 1 !
     const parameterB = Number.isFinite(context.b) ? context.b : 0;
     // [FIX] 计算器传入 throwDomainErrors=true 时给出具体错误；绘图仍返回 NaN。
     const throwDomainErrors = context.throwDomainErrors === true;
+    // Approximate exp as n/d in lowest terms; used for real odd roots of negatives.
+    const approxFraction = (value, maxDen = 256, eps = 1e-10) => {
+      if (!Number.isFinite(value)) return null;
+      const sign = value < 0 ? -1 : 1;
+      let x = Math.abs(value);
+      if (Math.abs(x - Math.round(x)) <= eps) {
+        return { n: sign * Math.round(x), d: 1 };
+      }
+      let bestN = 0;
+      let bestD = 1;
+      let bestErr = Infinity;
+      for (let d = 1; d <= maxDen; d += 1) {
+        const n = Math.round(x * d);
+        const err = Math.abs(x - n / d);
+        if (err < bestErr - 1e-15 || (Math.abs(err - bestErr) <= 1e-15 && d < bestD)) {
+          bestErr = err;
+          bestN = n;
+          bestD = d;
+        }
+        if (err <= eps) break;
+      }
+      if (bestErr > 1e-8) return null;
+      const g = (function gcd(a, b) {
+        a = Math.abs(a); b = Math.abs(b);
+        while (b) { const t = a % b; a = b; b = t; }
+        return a || 1;
+      })(bestN, bestD);
+      return { n: sign * (bestN / g), d: bestD / g };
+    };
+
+    const realOddRootPow = (base, exp) => {
+      const frac = approxFraction(exp);
+      if (!frac) {
+        return { ok: false, reason: '负数的非整数次幂无法计算' };
+      }
+      if (frac.d % 2 === 0) {
+        return { ok: false, reason: '负数不能开偶次方根' };
+      }
+      const absRoot = Math.pow(-base, 1 / frac.d);
+      if (!Number.isFinite(absRoot)) {
+        return { ok: false, reason: '负数的非整数次幂无法计算' };
+      }
+      const signedRoot = -absRoot;
+      const powered = Math.pow(signedRoot, frac.n);
+      if (!Number.isFinite(powered) || Number.isNaN(powered)) {
+        return { ok: false, reason: '负数的非整数次幂无法计算' };
+      }
+      return { ok: true, value: powered };
+    };
+
     const failDomain = (message) => {
       if (throwDomainErrors) throw new MathError(message);
       return NaN;
@@ -5482,8 +5941,13 @@ html.theme-light textarea::placeholder { color: #6e6e73 !important; opacity: 1 !
             case '^': {
               // [FIX] v1.2: 0 的负数次幂给出定义域提示。
               if (left === 0 && right < 0) return failDomain('0 不能作负数次幂');
+              // Real odd roots of negatives, e.g. (-8)^(1/3) = -2.
+              if (left < 0 && Number.isFinite(right) && !Number.isInteger(right)) {
+                const odd = realOddRootPow(left, right);
+                if (odd.ok) return odd.value;
+                return failDomain(odd.reason || '负数的非整数次幂无法计算');
+              }
               const powered = Math.pow(left, right);
-              // [FIX] 负数的非整数次幂没有实数结果。
               if (Number.isNaN(powered)) return failDomain('负数的非整数次幂无法计算');
               return powered;
             }
@@ -6021,6 +6485,7 @@ html.theme-light textarea::placeholder { color: #6e6e73 !important; opacity: 1 !
         resultEl.textContent = '0';
         setResultClasses([]);
         messageEl.textContent = '';
+        messageEl.classList.remove('is-error-msg');
         return;
       }
       try {
@@ -6244,9 +6709,12 @@ html.theme-light textarea::placeholder { color: #6e6e73 !important; opacity: 1 !
     }
 
     function showCalcError(error) {
-      resultEl.textContent = '无法计算';
+      const detail = error instanceof MathError ? error.message : '表达式有误，请检查输入';
+      // Show the specific reason once in the result line (avoid duplicating under it).
+      resultEl.textContent = detail || '无法计算';
       setResultClasses(['is-error']);
-      messageEl.textContent = error instanceof MathError ? error.message : '表达式有误，请检查输入';
+      messageEl.textContent = '';
+      messageEl.classList.remove('is-error-msg');
       lastEvaluated = false;
     }
 
@@ -6272,6 +6740,7 @@ html.theme-light textarea::placeholder { color: #6e6e73 !important; opacity: 1 !
         hasAnswer = true;
         lastEvaluated = true;
         messageEl.textContent = `${angle === 'deg' ? '角度制' : '弧度制'} · 已记录到最近计算`;
+        messageEl.classList.remove('is-error-msg');
         if (record) addHistory(raw, text);
         else renderHistory();
         return true;
@@ -6397,7 +6866,9 @@ html.theme-light textarea::placeholder { color: #6e6e73 !important; opacity: 1 !
       setExpression,
       evaluate: () => evaluateCalculator(),
       refresh: updatePreview,
-      focus: () => inputEl.focus()
+      focus: () => inputEl.focus(),
+      getAngle: () => angle,
+      setAngle
     };
   }
 
@@ -6512,6 +6983,7 @@ html.theme-light textarea::placeholder { color: #6e6e73 !important; opacity: 1 !
       // [TEMPLATE 2.1] 参数曲线模式
       artTemplate: null,
       templateProgress: 1,
+      curveProgress: 1,
       showDeriv: showDerivToggle ? showDerivToggle.checked : true,
       showTangent: showTangentToggle ? showTangentToggle.checked : true
     };
@@ -6620,6 +7092,8 @@ html.theme-light textarea::placeholder { color: #6e6e73 !important; opacity: 1 !
 
     let templateAnimFrame = 0;
     let templateAnimToken = 0;
+    let curveAnimFrame = 0;
+    let curveAnimToken = 0;
 
     function hexToRgba(hex, alpha) {
       const value = String(hex || '#0a84ff').replace('#', '');
@@ -6676,6 +7150,42 @@ html.theme-light textarea::placeholder { color: #6e6e73 !important; opacity: 1 !
         if (raw < 1) templateAnimFrame = window.requestAnimationFrame(step);
       };
       templateAnimFrame = window.requestAnimationFrame(step);
+    }
+
+    function snapCurveReveal() {
+      window.cancelAnimationFrame(curveAnimFrame);
+      curveAnimFrame = 0;
+      curveAnimToken += 1;
+      state.curveProgress = 1;
+    }
+
+    function playCurveAnimation() {
+      window.cancelAnimationFrame(curveAnimFrame);
+      curveAnimFrame = 0;
+      const token = ++curveAnimToken;
+      if (state.artTemplate) {
+        state.curveProgress = 1;
+        return;
+      }
+      if (prefersReducedMotion()) {
+        state.curveProgress = 1;
+        scheduleDraw();
+        return;
+      }
+      state.curveProgress = 0;
+      const start = window.performance && window.performance.now
+        ? window.performance.now()
+        : Date.now();
+      const duration = 720;
+      const step = (now) => {
+        if (token !== curveAnimToken) return;
+        const elapsed = now - start;
+        const raw = Math.min(1, Math.max(0, elapsed / duration));
+        state.curveProgress = 1 - Math.pow(1 - raw, 3);
+        scheduleDraw();
+        if (raw < 1) curveAnimFrame = window.requestAnimationFrame(step);
+      };
+      curveAnimFrame = window.requestAnimationFrame(step);
     }
 
     function setTemplateButtonState(id) {
@@ -7219,6 +7729,7 @@ html.theme-light textarea::placeholder { color: #6e6e73 !important; opacity: 1 !
       }
       if (fit) fitY();
       else scheduleDraw();
+      playCurveAnimation();
     }
 
     // [FIX] v1.2: check one-sided slopes only when the expression contains
@@ -7350,6 +7861,7 @@ html.theme-light textarea::placeholder { color: #6e6e73 !important; opacity: 1 !
     }
 
     function zoomAt(px, py, factor) {
+      snapCurveReveal();
       if (!state.initialized) resetView();
       if (!Number.isFinite(factor) || factor <= 0) return;
       const worldX = fromScreenX(px);
@@ -7538,9 +8050,11 @@ html.theme-light textarea::placeholder { color: #6e6e73 !important; opacity: 1 !
       ctx.restore();
     }
 
-    function traceCurve(evaluate, { color, width, dash = [], glow = false, sampleCount = 0 }) {
+    function traceCurve(evaluate, { color, width, dash = [], glow = false, sampleCount = 0, progress = 1 }) {
       if (!state.w || !state.h) return;
       const samples = sampleCount || Math.max(480, Math.ceil(state.w * 1.65));
+      const reveal = clamp(progress, 0, 1);
+      const lastIndex = reveal >= 1 ? samples : Math.max(1, Math.floor(samples * reveal));
       const bounds = getBounds();
       ctx.save();
       ctx.beginPath();
@@ -7561,7 +8075,7 @@ html.theme-light textarea::placeholder { color: #6e6e73 !important; opacity: 1 !
       let previousPy = 0;
       let previousX = 0;
       ctx.beginPath();
-      for (let i = 0; i <= samples; i += 1) {
+      for (let i = 0; i <= lastIndex; i += 1) {
         const x = bounds.left + (bounds.right - bounds.left) * (i / samples);
         const y = evaluate(x);
         if (!Number.isFinite(y) || Math.abs(y) > 1e13) {
@@ -7942,22 +8456,25 @@ html.theme-light textarea::placeholder { color: #6e6e73 !important; opacity: 1 !
           });
         }
         // 非当前曲线先画，当前曲线最后画以保持高亮。
+        const reveal = clamp(state.curveProgress == null ? 1 : state.curveProgress, 0, 1);
         state.curves.forEach((curve, index) => {
           if (index === state.activeCurveIndex || !curve.visible || !curve.ast) return;
           traceCurve((x) => safeEvaluate(curve.ast, x), {
             color: curve.color,
-            width: 1.8
+            width: 1.8,
+            progress: reveal
           });
         });
         if (activeVisible) {
           traceCurve((x) => safeEvaluate(active.ast, x), {
             color: active.color,
             width: 2.1,
-            glow: true
+            glow: true,
+            progress: reveal
           });
         }
         drawOverlay();
-        if (state.showMarkers) {
+        if (reveal >= 0.999 && state.showMarkers) {
           computeMarkers();
           drawMarkers();
         }
@@ -7965,10 +8482,11 @@ html.theme-light textarea::placeholder { color: #6e6e73 !important; opacity: 1 !
           traceCurve((x) => derivativeAt(x), {
             color: COLORS.derivative,
             width: 1.45,
-            dash: [5, 5]
+            dash: [5, 5],
+            progress: reveal
           });
         }
-        if (activeVisible) drawTangentAndTrace();
+        if (reveal >= 0.999 && activeVisible) drawTangentAndTrace();
       } else {
         ctx.save();
         ctx.fillStyle = COLORS.muted;
@@ -8114,6 +8632,7 @@ html.theme-light textarea::placeholder { color: #6e6e73 !important; opacity: 1 !
       if (fit) {
         state.fitOnShow = true;
         if (state.w > 0) fitY();
+        playCurveAnimation();
       }
     }
 
@@ -8219,6 +8738,7 @@ html.theme-light textarea::placeholder { color: #6e6e73 !important; opacity: 1 !
           gesture.moved = true;
         }
         if (gesture.moved) {
+          snapCurveReveal();
           state.cx -= dx / state.sx;
           state.cy += dy / state.sy;
           scheduleDraw();
@@ -9186,6 +9706,12 @@ html.theme-light textarea::placeholder { color: #6e6e73 !important; opacity: 1 !
             plus.className = 'eq-plus';
             plus.textContent = '+';
             row.appendChild(plus);
+            if (size === 3 && column === 1) {
+              const br = document.createElement('span');
+              br.className = 'eq-break';
+              br.setAttribute('aria-hidden', 'true');
+              row.appendChild(br);
+            }
           }
         }
 
@@ -9237,7 +9763,8 @@ html.theme-light textarea::placeholder { color: #6e6e73 !important; opacity: 1 !
       if (dependsOnVariableDeep(ast, 'ans') || dependsOnVariableDeep(ast, 'y') || dependsOnVariableDeep(ast, 'z')) {
         throw new MathError(`${description}中不能出现 Ans / y / z`);
       }
-      const value = evaluateAst(ast, 0, { angle: 'rad' });
+      // Follow the calculator DEG/RAD switch (default DEG), same as evaluateNumberWithEnv.
+      const value = evaluateAst(ast, 0, { angle: getCalculatorAngleMode() });
       if (!Number.isFinite(value)) throw new MathError(`${description}无法计算`);
       return value;
     }
@@ -9338,7 +9865,12 @@ html.theme-light textarea::placeholder { color: #6e6e73 !important; opacity: 1 !
           : '方程组有无穷多解：系数矩阵不是满秩。';
       const detail = document.createElement('div');
       detail.className = 'solution-detail';
-      detail.innerHTML = `<strong>det(A) ≈ 0</strong> · 系数矩阵秩 r(A) = ${rankA}，增广矩阵秩 r(A|b) = ${rankAugmented}</div>`;
+      detail.textContent = '';
+      const rankStrong = document.createElement('strong');
+      rankStrong.textContent = 'det(A) ≈ 0';
+      const rankText = document.createElement('span');
+      rankText.textContent = `系数矩阵秩 r(A) = ${rankA}，增广矩阵秩 r(A|b) = ${rankAugmented}`;
+      detail.append(rankStrong, document.createTextNode(' · '), rankText);
       solutionEl.append(status, detail);
     }
 
@@ -9400,8 +9932,10 @@ html.theme-light textarea::placeholder { color: #6e6e73 !important; opacity: 1 !
       const detail = document.createElement('div');
       detail.className = 'solution-detail';
       const determinantText = formatNumber(result.determinant, 8);
-      detail.innerHTML =
-        `<strong>det(A) = ${escapeHTML(determinantText)}</strong> · 带部分主元的高斯消元 · 回代完成`;
+      detail.textContent = '';
+      const detStrong = document.createElement('strong');
+      detStrong.textContent = `det(A) = ${determinantText}`;
+      detail.append(detStrong, document.createTextNode(' · '), document.createTextNode('带部分主元的高斯消元 · 回代完成'));
       solutionEl.append(grid, detail);
     }
 
@@ -10767,14 +11301,26 @@ html.theme-light textarea::placeholder { color: #6e6e73 !important; opacity: 1 !
     }
   }
 
-  function evaluateNumberWithEnv(expression, { angle = 'rad', allowX = false } = {}) {
+  function getCalculatorAngleMode() {
+    try {
+      if (calcApp && typeof calcApp.getAngle === 'function') {
+        const mode = calcApp.getAngle();
+        if (mode === 'deg' || mode === 'rad') return mode;
+      }
+    } catch (_) { /* ignore */ }
+    return 'deg';
+  }
+
+  function evaluateNumberWithEnv(expression, { angle, allowX = false } = {}) {
     const source = String(expression || '').trim();
     if (!source) throw new MathError('表达式为空');
     const ast = parseExpression(source);
     if (!allowX && dependsOnXDeep(ast)) throw new MathError('这里不能出现变量 x');
     if (dependsOnParameterDeep(ast)) throw new MathError('这里不能出现参数 k / b');
     if (dependsOnVariableDeep(ast, 'ans')) throw new MathError('这里不能出现 Ans');
-    const value = evaluateAst(ast, 0, { angle, throwDomainErrors: true });
+    // Match the calculator DEG/RAD switch (default DEG).
+    const resolvedAngle = (angle === 'deg' || angle === 'rad') ? angle : getCalculatorAngleMode();
+    const value = evaluateAst(ast, 0, { angle: resolvedAngle, throwDomainErrors: true });
     if (!Number.isFinite(value)) throw new MathError('数值超出可表示范围');
     return value;
   }
@@ -12032,7 +12578,7 @@ html.theme-light textarea::placeholder { color: #6e6e73 !important; opacity: 1 !
     return element;
   }
   function line(label, value, strong) {
-    const row = node('div', 'quad-root-line');
+    const row = node('div', strong ? 'quad-root-line quad-reveal' : 'quad-root-line');
     row.appendChild(node('span', '', label));
     row.appendChild(strong ? node('strong', '', value) : node('span', '', value));
     return row;
@@ -12113,11 +12659,13 @@ html.theme-light textarea::placeholder { color: #6e6e73 !important; opacity: 1 !
         throw new Error('系数尺度差异超出浮点计算范围');
       }
       const discriminant = bb * bb - 4 * aa * cc;
+      const textbookDelta = b * b - 4 * a * c;
       const sqrtD = Math.sqrt(Math.abs(discriminant));
       quadResult.appendChild(line('a', fmt(a)));
       quadResult.appendChild(line('b', fmt(b)));
       quadResult.appendChild(line('c', fmt(c)));
-      quadResult.appendChild(line('归一化判别式 Δ / scale²', fmt(discriminant), true));
+      // Show textbook Δ = b² − 4ac (roots still use scaled stable formula).
+      quadResult.appendChild(line('判别式 Δ', fmt(textbookDelta), true));
       if (discriminant > 0) {
         const q = -0.5 * (bb + (bb >= 0 ? sqrtD : -sqrtD));
         const r1 = q / aa;
@@ -12693,6 +13241,7 @@ const FNLOG_I18N = {
   '完成番茄': ['完成番茄', 'Complete pomodoro', 'ポモドーロ完了'],
   '实部': ['實部', 'Real part', '実部'],
   '对数参数须大于 0': ['對數參數須大於 0', 'Logarithm argument must be greater than 0', '対数の引数は 0 より大きい必要があります'],
+  '符号求导': ['符號求导', 'Symbolic derivative', '記号微分'],
   '导数分析': ['導數分析', 'Derivative analysis', '微分解析'],
   '工具导航': ['工具導覽', 'Tool navigation', 'ツールナビゲーション'],
   '左括号': ['左括號', 'Left parenthesis', '左かっこ'],
@@ -12727,6 +13276,7 @@ const FNLOG_I18N = {
   '开始后点“计次”，最多保留 20 条。': ['開始後點「計次」，最多保留 20 條。', 'After starting, tap “Lap” to keep up to 20 laps.', '開始後に「ラップ」をタップすると、最大 20 件まで記録できます。'],
   '弧度制': ['弧度制', 'Radians', '弧度法'],
   '强调色': ['強調色', 'Accent color', 'アクセントカラー'],
+  '判别式 Δ': ['判別式 Δ', 'Discriminant Δ', '判別式 Δ'],
   '归一化判别式 Δ / scale²': ['歸一化判別式 Δ / scale²', 'Normalized discriminant Δ / scale²', '正規化判別式 Δ / scale²'],
   '当前 k': ['目前 k', 'Current k', '現在の k'],
   '当前值': ['目前值', 'Current value', '現在の値'],
@@ -12802,6 +13352,15 @@ const FNLOG_I18N = {
   '无': ['無', 'None', 'なし'],
   '无唯一解': ['無唯一解', 'No unique solution', '一意解なし'],
   '无法计算': ['無法計算', 'Cannot calculate', '計算できません'],
+  '带部分主元的高斯消元 · 回代完成': ['帶部分主元的高斯消元 · 回代完成', 'Gaussian elimination with partial pivoting · back substitution done', '部分ピボット付きガウス消去 · 後退代入完了'],
+  '负数不能开偶次方根': ['負數不能開偶次方根', 'Even root of a negative number is undefined', '負の数の偶数乗根は定義されません'],
+  '除数不能为零': ['除數不能為零', 'Division by zero', 'ゼロで割ることはできません'],
+  '负数不能开平方': ['負數不能開平方', 'Square root of a negative number', '負の数の平方根は定義されません'],
+  'tan 在该角度无定义': ['tan 在該角度無定義', 'Tangent is undefined at this angle', 'この角度では tan は定義されません'],
+  '对数参数须大于 0': ['對數參數須大於 0', 'Logarithm argument must be > 0', '対数の引数は 0 より大きくなければなりません'],
+  '0 不能作负数次幂': ['0 不能作負數次冪', 'Zero cannot be raised to a negative power', '0 の負の冪は定義されません'],
+  '负数的非整数次幂无法计算': ['負數的非整數次冪無法計算', 'Non-integer power of a negative is undefined', '負の数の非整数べき乗は計算できません'],
+  '表达式有误，请检查输入': ['運算式有誤，請檢查輸入', 'Invalid expression, check your input', '式が正しくありません。入力を確認してください'],
   '无法识别“${char}”': ['無法識別「${char}」', 'Could not recognize “${char}”', '「${char}」を認識できません'],
   '无法识别字符“${char}”': ['無法識別字元「${char}」', 'Could not recognize the character “${char}”', '文字「${char}」を認識できません'],
   '无解': ['無解', 'No solution', '解なし'],
@@ -12914,7 +13473,9 @@ const FNLOG_I18N = {
   '系数尺度差异超出浮点计算范围': ['係數尺度差異超出浮點計算範圍', 'Coefficient scales differ beyond floating-point range', '係数のスケールの差が浮動小数点の計算範囲を超えています'],
   '系数已修改，点击求解查看新结果': ['係數已修改，點擊求解查看新結果', 'Coefficients changed — tap Solve to see the new result', '係数を変更しました。解いて新しい結果を確認してください'],
   '系数必须是有限数': ['係數必須是有限數', 'Coefficients must be finite numbers', '係数は有限の数値である必要があります'],
+  '系数跟随计算器角度制（DEG/RAD）': ['係數跟隨計算器角度制（DEG/RAD）', 'Coefficients follow the calculator angle mode (DEG/RAD)', '係数は電卓の角度単位（DEG/RAD）に従います'],
   '系数按弧度计算': ['係數按弧度計算', 'Coefficients are computed in radians', '係数は弧度法で計算されます'],
+  '系数支持已定义变量；三角函数跟随计算器角度制': ['係數支援已定義變數；三角函數跟隨計算器角度制', 'Coefficients can use defined variables; trig follows calculator angle mode', '係数には定義済みの変数を使えます。三角関数は電卓の角度単位に従います'],
   '系数支持已定义变量，按弧度计算': ['係數支援已定義變數，按弧度計算', 'Coefficients can use defined variables and are computed in radians', '係数には定義済みの変数を使えます。弧度法で計算されます'],
   '系数格式有误': ['係數格式有誤', 'Invalid coefficient format', '係数の形式が正しくありません'],
   '紫色': ['紫色', 'Purple', '紫'],
@@ -13003,6 +13564,12 @@ const FNLOG_I18N = {
   '负数的非整数次幂无法计算': ['負數的非整數次冪無法計算', 'A negative number cannot be raised to a non-integer power', '負の数の非整数べき乗は計算できません'],
   '跟随系统': ['跟隨系統', 'Follow system', 'システムに合わせる'],
   '跳过': ['跳過', 'Skip', 'スキップ'],
+  '算': ['算', 'Calculate', '計算'],
+  '画': ['畫', 'Graph', 'グラフ'],
+  '存': ['存', 'Save', '保存'],
+  '输入表达式，结果随输入出现。历史记录可以搜索、置顶和收藏。': ['輸入運算式，結果隨輸入出現。歷史記錄可以搜尋、置頂和收藏。', 'Enter an expression and the result appears as you type. Search, pin, and favorite history items.', '式を入力すると結果が表示されます。履歴は検索・固定・お気に入りできます。'],
+  '输入任意 f(x) 得到曲线，导数与切线同时显示，可拖拽和双指缩放。': ['輸入任意 f(x) 得到曲線，導數與切線同時顯示，可拖曳和雙指縮放。', 'Enter any f(x) to plot it. Derivative and tangent appear together; drag and pinch to zoom.', '任意の f(x) を入力して曲線を描画。導関数と接線を同時表示し、ドラッグやピンチで操作できます。'],
+  '所有数据只保存在本机。可在外观设置里导出备份或切换语言。': ['所有資料只保存在本機。可在外觀設定裡匯出備份或切換語言。', 'All data stays on this device. Export a backup or switch language in Appearance.', 'データはすべて端末内に保存されます。外観設定でバックアップ書き出しや言語切替ができます。'],
   '载入计算：${item.expr} = ${item.result}': ['載入計算：${item.expr} = ${item.result}', 'Load calculation: ${item.expr} = ${item.result}', '計算を読み込み：${item.expr} = ${item.result}'],
   '输入 a、b、c 后求解': ['輸入 a、b、c 後求解', 'Enter a, b, and c, then solve', 'a、b、c を入力して解いてください'],
   '输入 f(x) 即画图，或选择爱心、玫瑰、蝴蝶参数曲线模板。': ['輸入 f(x) 即畫圖，或選擇愛心、玫瑰、蝴蝶參數曲線模板。', 'Type f(x) to plot it, or pick the Heart, Rose, or Butterfly parametric templates.', 'f(x) を入力するとグラフを描きます。ハート、ローズ、バタフライのパラメータ曲線テンプレートも選べます。'],
@@ -13059,6 +13626,15 @@ const FNLOG_I18N = {
 <script>
 /* [Beta-3.1] Beta 3.1 新增界面的补充译文 */
 Object.assign(FNLOG_I18N, {
+  '求 h(x)=f(x)−g(x)=0\n近似根 x* = ${fmt(result.x)}\n残差 h(x*) = ${fmt(result.residual)}\n验证区间：[${fmt(left)}, ${fmt(right)}]': ['求 h(x)=f(x)−g(x)=0\n近似根 x* = ${fmt(result.x)}\n殘差 h(x*) = ${fmt(result.residual)}\n驗證區間：[${fmt(left)}, ${fmt(right)}]', 'Solve h(x)=f(x)−g(x)=0\nApproximate root x* = ${fmt(result.x)}\nResidual h(x*) = ${fmt(result.residual)}\nCheck interval: [${fmt(left)}, ${fmt(right)}]', 'h(x)=f(x)−g(x)=0 を解く\n近似解 x* = ${fmt(result.x)}\n残差 h(x*) = ${fmt(result.residual)}\n確認区間：[${fmt(left)}, ${fmt(right)}]'],
+  '求 h(x)=f(x)−g(x)=0\n近似根 x* = ${fmt(result.x)}\n残差 h(x*) = ${fmt(result.residual)}\n验证区间：[${fmt(left)}, ${fmt(right)}]\n初值不在区间内，已按 ${fmt(clampedStart)} 处理': ['求 h(x)=f(x)−g(x)=0\n近似根 x* = ${fmt(result.x)}\n殘差 h(x*) = ${fmt(result.residual)}\n驗證區間：[${fmt(left)}, ${fmt(right)}]\n初值不在區間內，已按 ${fmt(clampedStart)} 處理', 'Solve h(x)=f(x)−g(x)=0\nApproximate root x* = ${fmt(result.x)}\nResidual h(x*) = ${fmt(result.residual)}\nCheck interval: [${fmt(left)}, ${fmt(right)}]\nInitial value was outside the interval and was adjusted to ${fmt(clampedStart)}', 'h(x)=f(x)−g(x)=0 を解く\n近似解 x* = ${fmt(result.x)}\n残差 h(x*) = ${fmt(result.residual)}\n確認区間：[${fmt(left)}, ${fmt(right)}]\n初期値が区間外のため ${fmt(clampedStart)} に調整しました'],
+  '、': ['、', ', ', '、'],
+  '系数矩阵秩 r(A) = ${rankA}，增广矩阵秩 r(A|b) = ${rankAugmented}': ['係數矩陣秩 r(A) = ${rankA}，增廣矩陣秩 r(A|b) = ${rankAugmented}', 'coefficient matrix rank r(A) = ${rankA}, augmented matrix rank r(A|b) = ${rankAugmented}', '係数行列の階数 r(A) = ${rankA}、拡大行列の階数 r(A|b) = ${rankAugmented}'],
+  'a=0，退化为一次方程：\nx = −c / b = ${fmt(root)}': ['a=0，退化為一次方程：\nx = −c / b = ${fmt(root)}', 'a=0, reduced to a linear equation:\nx = −c / b = ${fmt(root)}', 'a=0 のため一次方程式に退化：\nx = −c / b = ${fmt(root)}'],
+  'Δ > 0，有两个不同实根：\n使用稳定求根公式：\nx₁ = ${fmt(r1)}\nx₂ = ${fmt(r2)}': ['Δ > 0，有兩個不同實根：\n使用穩定求根公式：\nx₁ = ${fmt(r1)}\nx₂ = ${fmt(r2)}', 'Δ > 0, two distinct real roots:\nUsing the stable quadratic formula:\nx₁ = ${fmt(r1)}\nx₂ = ${fmt(r2)}', 'Δ > 0、異なる 2 つの実根：\n安定な求根公式を使用：\nx₁ = ${fmt(r1)}\nx₂ = ${fmt(r2)}'],
+  'Δ = 0，重根：\nx = −b / 2a = ${fmt(root)}': ['Δ = 0，重根：\nx = −b / 2a = ${fmt(root)}', 'Δ = 0, repeated root:\nx = −b / 2a = ${fmt(root)}', 'Δ = 0、重根：\nx = −b / 2a = ${fmt(root)}'],
+  'Δ < 0，有一对共轭复根：\nx = (−b ± i√−Δ) / 2a\n实部 = ${fmt(real)}，虚部 = ±${fmt(imag)}': ['Δ < 0，有一對共軛複根：\nx = (−b ± i√−Δ) / 2a\n實部 = ${fmt(real)}，虛部 = ±${fmt(imag)}', 'Δ < 0, a pair of conjugate complex roots:\nx = (−b ± i√−Δ) / 2a\nreal part = ${fmt(real)}, imaginary part = ±${fmt(imag)}', 'Δ < 0、共役な複素根の組：\nx = (−b ± i√−Δ) / 2a\n実部 = ${fmt(real)}、虚部 = ±${fmt(imag)}'],
+
   '发送到': ['發送到', 'Send to', '送信'],
   '计算器（代入 x₀）': ['計算機（代入 x₀）', 'Calculator (substitute x₀)', '電卓（x₀ を代入）'],
   '搜索记录': ['搜尋記錄', 'Search history', '履歴を検索'],
@@ -13488,7 +14064,7 @@ Object.assign(FNLOG_I18N, {
   const exportData = async () => {
     const payload = {
       app: 'FnLog',
-      version: 'Beta 4.1',
+      version: '1.0',
       exportedAt: new Date().toISOString(),
       data: collectKeys()
     };
@@ -13790,7 +14366,6 @@ Object.assign(FNLOG_I18N, {
     let index = 0;
     const backdrop = document.createElement('div');
     backdrop.className = 'onboard-backdrop';
-    backdrop.setAttribute('data-no-i18n', '');
     const card = document.createElement('div');
     card.className = 'onboard-card';
     const step = document.createElement('p');
@@ -13912,7 +14487,11 @@ Object.assign(FNLOG_I18N, {
     window.addEventListener('beforeunload', saveSession);
 
     const onboarded = readJSON(ONBOARD_KEY, null);
-    if (!onboarded || !onboarded.done) window.setTimeout(showOnboarding, 500);
+    if (!onboarded || !onboarded.done) {
+      const startOnboard = () => window.setTimeout(showOnboarding, 180);
+      if (window.__fnSplashDone) startOnboard();
+      else window.addEventListener('fnzhi:splashdone', startOnboard, { once: true });
+    }
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
@@ -14190,7 +14769,7 @@ Object.assign(FNLOG_I18N, {
     resize: vertical;
   }
   .fn-draft:focus { border-color: var(--mint); box-shadow: 0 0 0 3px var(--mint-soft); }
-  .fn-dialog-hint { margin: 8px 0 0; color: var(--muted-2); font-size: 10px; line-height: 1.6; }
+  .fn-dialog-hint { margin: 8px 0 0; color: var(--muted-2); font-size: 12px; line-height: 1.6; }
   .fn-tabs {
     display: flex;
     gap: 6px;

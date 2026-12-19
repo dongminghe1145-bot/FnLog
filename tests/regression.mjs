@@ -143,7 +143,7 @@ const disabledFetch = () => Promise.reject(new Error('fetch disabled in this tes
 }
 
 // [Beta-3.1] 版本号与 Android 安全配置
-assert.ok(source.includes('VERSION / Beta 4.1'), 'header version tag should be Beta 4.1');
+assert.ok(source.includes('VERSION / 1.0'), 'header version tag should be 1.0');
 assert.ok(!/3\.0 Beta 2/.test(source), 'old version string should be gone');
 const java = readFileSync(new URL('../android/src/com/mathlab/functionworkshop/MainActivity.java', import.meta.url), 'utf8');
 assert.ok(java.includes('setAllowUniversalAccessFromFileURLs(false)'), 'WebView universal file access must stay off');
@@ -151,8 +151,8 @@ assert.ok(java.includes('public void fetchRates('), 'native rate bridge must exi
 assert.ok(java.includes('public boolean saveFile('), 'native save bridge must exist');
 assert.ok(java.includes('api.exchangerate-api.com') && java.includes('open.er-api.com'), 'rate host allowlist must exist');
 const manifest = readFileSync(new URL('../android/AndroidManifest.xml', import.meta.url), 'utf8');
-assert.ok(manifest.includes('android:versionCode="16"'), 'versionCode should be 16');
-assert.ok(manifest.includes('android:versionName="Beta 4.1"'), 'versionName should be Beta 4.1');
+assert.ok(manifest.includes('android:versionCode="26"'), 'versionCode should be 26');
+assert.ok(manifest.includes('android:versionName="1.0"'), 'versionName should be 1.0');
 
 for (const block of source.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi)) {
   new Function(block[1]);

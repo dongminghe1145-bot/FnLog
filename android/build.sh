@@ -7,6 +7,7 @@ AAPT="${AAPT:-$(command -v aapt)}"
 APKSIGNER="${APKSIGNER:-$(command -v apksigner)}"
 ZIPALIGN="${ZIPALIGN:-$(command -v zipalign)}"
 DX="${DX:-$(command -v dalvik-exchange)}"
+D8_JAR="${D8_JAR:-}"
 
 KEYSTORE="${KEYSTORE:-$ROOT/keystore/release.jks}"
 KEY_ALIAS="${KEY_ALIAS:-mathlab}"
@@ -20,12 +21,20 @@ if [ ! -f "$KEYSTORE" ]; then
   exit 1
 fi
 
-for tool in javac "$AAPT" "$APKSIGNER" "$ZIPALIGN" "$DX" zip; do
+for tool in javac "$AAPT" "$APKSIGNER" "$ZIPALIGN" zip jar java; do
   if ! command -v "$tool" >/dev/null 2>&1 && [ ! -x "$tool" ]; then
     echo "Missing build tool: $tool" >&2
     exit 1
   fi
 done
+if [ -n "$D8_JAR" ] && [ ! -f "$D8_JAR" ]; then
+  echo "D8 jar not found: $D8_JAR" >&2
+  exit 1
+fi
+if [ -z "$D8_JAR" ] && [ ! -x "$DX" ]; then
+  echo "No DEX tool: set D8_JAR or install dalvik-exchange/dx" >&2
+  exit 1
+fi
 if [ ! -f "$ANDROID_JAR" ]; then
   echo "Android platform jar not found: $ANDROID_JAR" >&2
   exit 1
@@ -43,7 +52,20 @@ javac -encoding UTF-8 -source 8 -target 8 -Xlint:-options \
   @build/sources.txt
 
 echo "[2/5] Converting to DEX..."
-"$DX" --dex --min-sdk-version=23 --output=build/classes.dex build/classes
+if [ -n "$D8_JAR" ]; then
+  jar cf build/classes.jar -C build/classes .
+  rm -rf build/dex && mkdir -p build/dex
+  java -cp "$D8_JAR" com.android.tools.r8.D8 \
+    --min-api 23 --lib "$ANDROID_JAR" \
+    --output build/dex build/classes.jar
+  if [ -f build/dex/classes2.dex ]; then
+    echo "Unexpected classes2.dex; app exceeds single-dex build path" >&2
+    exit 1
+  fi
+  cp build/dex/classes.dex build/classes.dex
+else
+  "$DX" --dex --min-sdk-version=23 --output=build/classes.dex build/classes
+fi
 
 echo "[3/5] Packaging resources and assets..."
 "$AAPT" package -f \

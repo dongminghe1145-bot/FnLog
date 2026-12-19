@@ -1,11 +1,11 @@
 # FnLog
 
 > [!IMPORTANT]
-> ## 📦 下载 Android 测试版 APK
+> ## 📦 下载 Android 正式版 APK
 >
 > **请前往 [Releases](https://github.com/dongminghe1145-bot/FnLog/releases) 页面，在对应版本的 “Assets” 中下载：**
 >
-> ### [`FnLog-Beta-4.1-android-universal.apk`](https://github.com/dongminghe1145-bot/FnLog/releases)
+> ### [`FnLog-1.0-android-universal.apk`](https://github.com/dongminghe1145-bot/FnLog/releases)
 >
 > **不要点击 “Code → Download ZIP”**，那是源代码，不能直接安装。
 >
@@ -13,13 +13,13 @@
 
 | 我想…… | 去哪里 |
 |---|---|
-| 安装 Android 测试版 | **Releases → Assets → `FnLog-Beta-4.1-android-universal.apk`** |
+| 安装 Android 正式版 | **Releases → Assets → `FnLog-1.0-android-universal.apk`** |
 | 查看/编译源码 | **Code → Download ZIP** 或 `git clone` |
 | 反馈问题 | **Issues** |
 
 一个离线优先、单文件网页 + Android WebView 壳的数学工作台。
 
-**状态：Beta 4.1（Beta）**  
+**状态：1.0 正式版（versionCode 26）**  
 应用名：FnLog  
 包名：`com.mathlab.functionworkshop`
 
@@ -34,10 +34,12 @@
 - 番茄钟 / 倒计时 / 秒表
 - 统计与线性回归
 - 变量与自定义函数
+- 计算器按键轻触反馈（跟随系统触摸反馈）
+- 1.0 动效语言：启动、转场、Tab、曲线/模板动画；支持减少动效
 - Apple Dark / Apple Light、跟随系统
 - 纯黑 / 纯白主题（4.1 新 UI 固定黑白，强调色选择已移除）
 - 手机与 8.3 / 10.9 / 11 / 12.9 英寸平板适配
-- FnLog 波形标识、新应用图标、无启动浮层
+- FnLog 波形标识、新应用图标、1.0 启动动效（可跳过）
 
 ## 目录
 
@@ -58,11 +60,12 @@ android/                Android WebView 工程
 
 ## Android 构建
 
-需要：`javac`、`aapt`、`dalvik-exchange`、`zipalign`、`apksigner`、Android API 23 的 `android.jar`。
+需要：`javac`、`aapt`、`zipalign`、`apksigner`、Android API 23 的 `android.jar`；DEX 用官方 D8（推荐）或 `dalvik-exchange`。
 
 签名密钥**不在本仓库中**，也不会随源码分发。构建前设置自己的 keystore 与密码：
 
 ```bash
+export D8_JAR=/path/to/r8.jar   # 1.0 推荐；不设置则回退 dalvik-exchange
 export KEYSTORE=/path/to/your-release.jks
 export KEY_ALIAS=your-key-alias
 read -rsp 'STORE_PASS: ' STORE_PASS; export STORE_PASS; echo
@@ -72,7 +75,16 @@ cd android && ./build.sh
 
 - 不要把 `.jks`、`.keystore`、密码、`.env` 提交到 Git。
 - 建议在 GitHub Actions 中使用 Secrets，或只在本地构建签名 APK。
+- 1.0 正式包使用 D8 9.6.3 生成 DEX；`build.sh` 在设置 `D8_JAR` 时走 D8，否则回退 `dalvik-exchange`。
 - 正式 keystore 丢失后，后续版本无法覆盖升级；请单独离线备份。
+
+## 1.0
+
+- **动效语言**：启动波浪、页面/子模式切换、Tab/图标、曲线/模板绘制、滑动下划线统一动效；`prefers-reduced-motion` 下自动降级。
+- **按键轻触**：计算器键按下使用 Android 原生 `KEYBOARD_TAP`，跟随系统触摸反馈。
+- **英文顶栏**：`Calculate / Functions` 在顶栏缩为 `Calc / Funcs`，320 宽度不再挤压两侧按钮。
+- **标准打包**：1.0 正式包使用 javac + D8 9.6.3 生成 DEX（DEX 035），MathLab 签名，v1/v2/v3 验证通过。
+- 包含 Beta 4.1 全部内容；更新日志见 [docs/FnLog-1.0-release-notes-bilingual.md](docs/FnLog-1.0-release-notes-bilingual.md)。
 
 ## Beta 4.1
 
@@ -131,6 +143,9 @@ cd android && ./build.sh
 ## 已知边界
 
 手写识别是本地模板匹配；汇率免费接口可能有延迟；函数图像固定使用弧度制；方程模块目前是 2 元 / 3 元线性方程和一元二次 / 数值解。
+
+- 原生后台计时与 vivo 原子岛尚未包含。
+- 图内动态读屏标签在英文下仍为中文，后续补齐无障碍。
 
 ## License
 

@@ -13,6 +13,7 @@ import android.os.Bundle;
 import android.os.Environment;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
@@ -250,6 +251,19 @@ public class MainActivity extends Activity {
 
     /** Called from the local page when Android back is pressed on the calculator tab. */
     private class FnLogBridge {
+        /* [4.2] 计算器按键轻触反馈，跟随系统触摸反馈设置 */
+        @JavascriptInterface
+        public void hapticTap() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    if (webView != null) {
+                        webView.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+                    }
+                }
+            });
+        }
+
         /* [Beta-4.0] 备份/导出：写入系统下载目录，避免 WebView 只能复制到剪贴板 */
         @JavascriptInterface
         public boolean saveFile(final String filename, final String text) {

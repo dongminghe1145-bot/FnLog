@@ -37,7 +37,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 1000
   });
 
   await page.goto(pageUrl, { waitUntil: 'load' });
-  await page.waitForTimeout(700);
+  await page.waitForTimeout(2300);
 
   // [Beta-3.1] 首次引导：出现后跳过，避免遮挡后续点击
   const onboard = await page.$('.onboard-backdrop');
@@ -84,7 +84,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 1000
   if (scrollWidth > innerWidth) throw new Error(`horizontal overflow ${scrollWidth} > ${innerWidth}`);
 
   const version = await page.textContent('.version-tag');
-  if (!version.includes('Beta 4.1')) throw new Error(`unexpected version tag: ${version}`);
+  if (!version.includes('1.0')) throw new Error(`unexpected version tag: ${version}`);
 
   await go('convert');
   await page.click('#convertTabRate');
