@@ -4385,7 +4385,61 @@ html.theme-light textarea::placeholder { color: #6e6e73 !important; opacity: 1 !
   document.addEventListener('fnzhi:langchange', apply);
 })();
 </script>
-</head>
+<style>
+#inkBox {margin-top:14px;border-top:1px solid var(--line);padding-top:14px;font-size:14px;color:var(--ink)}
+#inkBox label,#inkBar {display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#inkBox label {justify-content:space-between;font-weight:600;min-height:40px}
+#inkBox input {width:23px;height:23px;accent-color:var(--mint)}
+#inkBox p,#inkInfo {font-size:13px;line-height:1.55;color:var(--muted);margin:5px 0 10px}
+#inkBox button,#inkBox select,#hwCandidates button {width:auto;min-width:38px;min-height:38px;border:1px solid var(--line-strong);border-radius:12px;color:var(--ink);background:var(--panel-2);font-size:14px;padding:5px 10px}
+#inkBox [hidden]{display:none!important}
+#inkBox #inkForget {color:var(--red,#ff544f)}
+#inkBox button:disabled {opacity:.45}
+#hwCandidates button.is-selected {color:var(--mint);background:var(--mint-soft);border-color:var(--mint)}
+#inkNote {display:block;color:var(--muted);margin-top:6px}
+</style>
+<style>
+.calc-sheet{max-height:88vh;overflow:auto;overscroll-behavior:contain}
+.calc-sheet-item{flex-shrink:0}
+.theme-sheet{max-height:86vh;overflow:auto}
+.desk,.mini-lab,.startpref{color:var(--ink);min-width:0;text-align:left;line-height:1.55}
+.desk{max-width:980px;margin:0 auto;padding:12px 3px 74px}
+.desk-head small,.paper small{letter-spacing:.11em;color:var(--muted);font:600 12px var(--mono)}
+.desk-head h2{font-size:30px;letter-spacing:-.04em;margin:4px 0 19px}
+.desk-grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+.stackrow{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:10px 0}
+.desk input,.desk textarea,.mini-lab input,.startpref select{min-width:0;width:100%;background:var(--panel-2);color:var(--ink);border:1px solid var(--line);border-radius:13px;font:inherit;font-size:16px;padding:10px 12px;box-sizing:border-box}
+.desk textarea{margin-top:10px;resize:vertical}
+.stackrow input{flex:1;min-width:80px}
+.desk button,.mini-lab button,#altValue,#jotCalc{font:inherit;font-size:14px;font-weight:550;color:var(--ink);background:var(--panel-2);border-radius:14px;min-height:40px;padding:8px 13px;cursor:pointer;border:1px solid var(--line)}
+.desk button[aria-pressed=true],.desk button.boldbtn,.mini-lab button.boldbtn{background:var(--ink);color:var(--bg)}
+.desk button:active,.mini-lab button:active{opacity:.7}
+.desk [hidden],#altValue[hidden]{display:none!important}
+.desk #categories{gap:6px;margin:14px 0 20px}
+#categories button{font-size:13px;padding:5px 11px;border-radius:30px;min-height:35px}
+.paper,.mini-lab{padding:18px;background:var(--panel);border:1px solid var(--line);border-radius:21px;overflow-wrap:anywhere;min-width:0}
+.paper h3{font-size:18px;letter-spacing:-.02em}
+.paper p,.mini-lab p,.startpref p{font-size:13px;color:var(--muted);line-height:1.65;margin:8px 0;white-space:pre-wrap}
+.paper .mathline,.mini-lab output{display:block;font:500 17px/1.6 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;padding:9px 0;color:var(--ink)}
+.paper .bodycopy{font-size:16px;color:var(--ink)}
+#findNote{margin:18px 0}
+.mini-lab{margin:15px 0;padding:12px 15px;background:var(--bg-soft)}
+.mini-lab summary,.startpref summary{cursor:pointer;font-weight:600;list-style:revert;font-size:16px}
+.mini-lab output:empty{display:none}
+.mini-lab button{padding:8px 10px}
+.startpref{margin:14px 0}
+.startpref select{margin:8px 0}
+#altValue{font:500 14px var(--mono);padding:4px 10px;min-height:30px;max-width:100%;overflow-wrap:anywhere;align-self:flex-end}
+#jotCalc{padding:5px 9px;min-height:34px;font-size:13px}
+@media(min-width:900px){.tabs{grid-template-columns:repeat(9,1fr)!important}.tab{min-width:0}.desk{padding-top:20px}}
+body.calc-mode #calcTools {gap:clamp(5px,2.6vw,15px)}
+#jotCalc{white-space:nowrap}
+#altValue:not([hidden]){display:block;width:fit-content;margin:5px 0 0 auto;cursor:default}
+@media(max-width:359px){#jotCalc{font-size:12px;padding:3px 5px}body.calc-mode #calcTools{gap:4px}}
+.desk input:focus-visible,.desk textarea:focus-visible,.desk button:focus-visible,.mini-lab button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+#categories,.desk-grid,.mini-lab,.paper{touch-action:pan-y}
+
+</style></head>
 
 <body>
 
@@ -4393,7 +4447,7 @@ html.theme-light textarea::placeholder { color: #6e6e73 !important; opacity: 1 !
   <canvas id="fnSplashCanvas" width="640" height="240"></canvas>
   <div class="fn-splash-brand">
     <div class="fn-splash-title">FnLog</div>
-    <div class="fn-splash-ver">1.0</div>
+    <div class="fn-splash-ver">1.1</div>
   </div>
 </div>
 <script>
@@ -4500,7 +4554,7 @@ html.theme-light textarea::placeholder { color: #6e6e73 !important; opacity: 1 !
     </div>
     <div class="top-meta">
       <div class="live-pill"><span class="live-dot" aria-hidden="true"></span><span>本地运算</span></div>
-      <span class="version-tag">VERSION / 1.0</span>
+      <span class="version-tag">VERSION / 1.1</span>
       <button type="button" class="theme-trigger" id="themeTrigger" aria-label="外观设置" aria-haspopup="dialog" aria-expanded="false">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-2.83 2.83-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 .6 1.7 1.7 0 0 0-.4 1.1V21h-4v-.09a1.7 1.7 0 0 0-1.1-1.6 1.7 1.7 0 0 0-1.88.34l-.06.06-2.83-2.83.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-.6-1 1.7 1.7 0 0 0-1.1-.4H3v-4h.09a1.7 1.7 0 0 0 1.6-1.1 1.7 1.7 0 0 0-.34-1.88l-.06-.06 2.83-2.83.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-.6 1.7 1.7 0 0 0 .4-1.1V3h4v.09a1.7 1.7 0 0 0 1.1 1.6 1.7 1.7 0 0 0 1.88-.34l.06-.06 2.83 2.83-.06.06A1.7 1.7 0 0 0 19.4 9c.16.35.38.68.66.96.28.28.61.5.96.66H21v4h-.09a1.7 1.7 0 0 0-1.51 1.38Z"/></svg>
       </button>
@@ -4537,6 +4591,8 @@ html.theme-light textarea::placeholder { color: #6e6e73 !important; opacity: 1 !
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
       <span>统计</span>
     </button>
+    <button class="tab" id="tab-formula" role="tab" data-tab="formula" aria-controls="panel-formula" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 4H6l7 8-7 8h12"/></svg><span>公式</span></button>
+    <button class="tab" id="tab-notes" role="tab" data-tab="notes" aria-controls="panel-notes" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="3" width="15" height="18" rx="3"/><path d="M3 8h4m-4 8h4m3-8h7m-7 5h5"/></svg><span>笔记</span></button>
     <span class="tab-glide" id="tabGlide" aria-hidden="true"></span>
   </nav>
 
@@ -4581,6 +4637,7 @@ html.theme-light textarea::placeholder { color: #6e6e73 !important; opacity: 1 !
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3"/></svg>
               </button>
             </div>
+            <output hidden id="altValue" aria-label="根式化简或近似分数"></output>
             <div class="calc-message" id="calcMessage"></div>
           </div>
           <div class="calc-tools" id="calcTools">
@@ -4590,7 +4647,7 @@ html.theme-light textarea::placeholder { color: #6e6e73 !important; opacity: 1 !
             <button type="button" class="calc-tool-btn" id="calcFxBtn" aria-label="科学函数" aria-pressed="false">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M7 9.5h3.5M7 14.5h2M14 9.5l3 5M17 9.5l-3 5"/></svg>
             </button>
-            <div class="calc-tools-spacer"></div>
+            <button type="button" id="jotCalc">笔记</button><div class="calc-tools-spacer"></div>
           </div>
           <div class="keypad" id="calcKeypad">
             <button type="button" class="key fn" id="invKey" aria-pressed="false" title="切换反三角函数">INV</button>
@@ -4804,6 +4861,13 @@ html.theme-light textarea::placeholder { color: #6e6e73 !important; opacity: 1 !
             <div class="graph-wrap" id="graphWrap">
               <canvas id="graphCanvas" role="img" aria-label="函数图像画布"></canvas>
             </div>
+            <details class="mini-lab" data-no-i18n>
+              <summary>区间实验 · 积分与极值</summary>
+              <div class="stackrow"><input aria-label="左端点" type="text" id="labA" value="0"><span>至</span><input aria-label="右端点" type="text" id="labB" value="2"><button class="boldbtn" id="labRun">分析</button></div>
+              <output id="labResult" aria-live="polite"></output>
+              <div class="stackrow"><button id="labPlay">▶ 播放 k</button><button id="labSave">记笔记</button><button id="labReset">清除标记</button></div>
+              <p>仅用于连续、变化平缓的当前曲线，角度用弧度。蓝色为正，橙色为负。采样可能漏掉间断、振荡和极值。播放使用已设置的 k 范围和步长。</p>
+            </details>
             <div class="graph-foot">
               <div class="graph-ranges" id="graphRanges">x ∈ [−8, 8]　y ∈ [−5, 5]</div>
               <span>拖拽平移 · 双指 / 滚轮缩放 · 点击取点</span>
@@ -4963,7 +5027,7 @@ html.theme-light textarea::placeholder { color: #6e6e73 !important; opacity: 1 !
               <h3>单字手写板</h3>
               <p>一次写一个字符 · 支持多笔画</p>
             </div>
-            <span class="hw-badge">EXPERIMENTAL</span>
+            <span class="hw-badge">INK 1.1</span>
           </div>
           <div class="hw-board" id="hwBoard">
             <canvas id="hwCanvas" aria-label="手写区域"></canvas>
@@ -4976,6 +5040,12 @@ html.theme-light textarea::placeholder { color: #6e6e73 !important; opacity: 1 !
           </div>
           <div class="hw-candidates" id="hwCandidates" aria-live="polite">
             <span class="candidate-hint">写完点「识别本字」；写错可在候选里纠正</span>
+          </div>
+          <div id="inkBox" data-no-i18n>
+            <label><span id="inkTitle"></span><input type="checkbox" id="inkOn" role="switch" aria-describedby="inkDesc"></label>
+            <p id="inkDesc"></p>
+            <div id="inkBar"><span id="inkInfo" aria-live="polite"></span><button type="button" id="inkUndo" hidden></button><select id="inkGroup" aria-label="字符 / Symbol" hidden></select><button type="button" id="inkForget"></button></div>
+            <small id="inkNote" role="status"></small>
           </div>
         </div>
 
@@ -5290,7 +5360,30 @@ html.theme-light textarea::placeholder { color: #6e6e73 !important; opacity: 1 !
         </div>
       </div>
     </section>
-  </main>
+  <section class="panel" id="panel-formula" role="tabpanel" aria-labelledby="tab-formula" hidden>
+ <div class="desk" data-no-i18n>
+  <div class="desk-head"><small>08 / FORMULAS</small><h2>公式手册</h2></div>
+  <div class="stackrow"><input type="search" id="findFormula" placeholder="搜索公式、概念或表达式" aria-label="搜索公式"><button id="onlyFav" aria-pressed="false">☆ 收藏</button></div>
+  <div id="categories" class="stackrow"></div>
+  <div id="formulaList" class="desk-grid"></div>
+ </div>
+</section>
+<section class="panel" id="panel-notes" role="tabpanel" aria-labelledby="tab-notes" hidden>
+ <div class="desk" data-no-i18n>
+  <div class="desk-head"><small>09 / NOTEBOOK</small><h2>数学笔记</h2></div>
+  <div class="paper">
+   <input id="noteTitle" maxlength="60" placeholder="标题，例如 正弦函数的振幅" aria-label="笔记标题">
+   <textarea id="noteText" maxlength="2000" rows="4" placeholder="写下观察、解题思路或疑问…" aria-label="笔记正文"></textarea>
+   <div id="attachment"></div>
+   <div class="stackrow"><button id="clipCalc">附上计算</button><button id="clipGraph">附上曲线</button><button id="dropClip" hidden>移除附件</button></div>
+   <div class="stackrow"><button class="boldbtn" id="saveNote">保存笔记</button><button id="clearNote">重置草稿</button></div>
+   <p>笔记仅保存在本机，不随普通备份导出。曲线记录当前表达式和 k、b 参数，自定义变量沿用打开时的值。</p>
+  </div>
+  <input type="search" id="findNote" placeholder="搜索本机笔记" aria-label="搜索笔记">
+  <div id="noteList" class="desk-grid"></div>
+ </div>
+</section>
+</main>
 
   <footer class="footer">
     <span>FnLog</span>
@@ -5329,7 +5422,11 @@ html.theme-light textarea::placeholder { color: #6e6e73 !important; opacity: 1 !
         <button type="button" class="theme-accent" data-theme-accent="#000000" data-theme-accent-only="light" style="--swatch:#000000" aria-label="黑色"></button>
       </div>
     </div>
-    <p class="theme-hint">设置会保存在本机。自动模式跟随系统外观。</p>
+    <div class="startpref" data-no-i18n><label>启动模块<select id="homeModule"></select></label>
+<details><summary>FnLog 1.1 · Log Studio</summary>
+<p>FnLog 1.1 新增区间实验、公式手册、数学笔记与 Ink 个人笔迹学习。修正重根判断、自定义函数调用和隐式乘法跳转。</p>
+<p>只有手动更新汇率需要联网。普通备份不包含个人笔迹和笔记。卸载会丢失本机数据。</p></details></div>
+<p class="theme-hint">设置会保存在本机。自动模式跟随系统外观。</p>
   </section>
 </div>
 <script>
@@ -5822,7 +5919,8 @@ html.theme-light textarea::placeholder { color: #6e6e73 !important; opacity: 1 !
     };
     return walk(node);
   }
-  const dependsOnXDeep = (node) => dependsOnVariableDeep(node, 'x');
+  // x in a custom function body is its bound parameter. Inspect the actual argument.
+  const dependsOnXDeep = (node) => dependsOnX(node);
   const dependsOnParameterDeep = (node) =>
     dependsOnVariableDeep(node, 'k') || dependsOnVariableDeep(node, 'b');
 
@@ -6417,6 +6515,72 @@ html.theme-light textarea::placeholder { color: #6e6e73 !important; opacity: 1 !
   /* =========================================================
      Calculator
      ========================================================= */
+// Pure helpers for FnLog 1.1. No DOM, storage or network.
+function analyzeRange(fn,a,b) {
+  if(!Number.isFinite(a)||!Number.isFinite(b)||!(a<b)||!Number.isFinite(b-a))throw Error('请填写有限的区间，左端点须小于右端点');
+  const N=512,h=(b-a)/N,pts=[],peaks=[];
+  if(a+h===a||b-h===b)throw Error('区间太小，无法可靠采样');
+  const val=x=>{const y=fn(x);if(!Number.isFinite(y))throw Error('区间内有未定义的点，请缩小区间');return y;};
+  let sum=0,coarse=0,mass=0;
+  for(let i=0;i<=N;i++){
+    const x=i===N?b:a+i*h,y=val(x);
+    pts.push([x,y]);
+    const w=(i===0||i===N)?1:i%2?4:2;
+    sum+=w*y;mass+=w*Math.abs(y);
+    if(i%2===0)coarse+=(i===0||i===N?1:i%4?4:2)*y;
+  }
+  const area=sum*h/3,ref=coarse*h*2/3,abs=mass*h/3;
+  if(!Number.isFinite(area)||!Number.isFinite(ref)||!Number.isFinite(abs)||Math.abs(area-ref)>1e-5*Math.max(1,abs))throw Error('积分未稳定，请缩小区间或检查间断点');
+  // Probe at non-grid positions as a safeguard against aliased oscillations and jumps.
+  let probe=0;
+  for(let i=0;i<N;i++){
+    const l=pts[i][1],r=pts[i+1][1],mid=val(pts[i][0]+h*.5);
+    const q=val(pts[i][0]+h*.2113248654051871),t=val(pts[i][0]+h*.7886751345948129);
+    probe+=(q+t)*h*.5;
+    if(Math.abs(l-r)>0.2*Math.max(1,Math.abs(l),Math.abs(r))&&Math.abs(mid-(l+r)/2)>.15*Math.abs(l-r))throw Error('曲线变化过快或存在间断，请分段分析');
+  }
+  if(!Number.isFinite(probe)||Math.abs(area-probe)>1e-5*Math.max(1,abs))throw Error('积分未稳定，请缩小区间');
+  for(let i=1;i<N&&peaks.length<13;i++){
+    const l=pts[i-1][1],m=pts[i][1],r=pts[i+1][1];
+    const sign=m>l&&m>=r?1:m<l&&m<=r?-1:0;
+    if(!sign)continue;
+    let lo=pts[i-1][0],hi=pts[i+1][0];
+    for(let j=0;j<48;j++){
+      const p=lo+(hi-lo)/3,q=hi-(hi-lo)/3;
+      if(sign*val(p)<sign*val(q))lo=p;else hi=q;
+    }
+    let x=(lo+hi)/2,y=val(x);
+    if(sign*(y-m)<=Number.EPSILON*Math.max(1,Math.abs(m))){x=pts[i][0];y=m;}
+    if((y-l)*sign>0&&(y-r)*sign>0)peaks.push({x,y,sign});
+  }
+  return {pts,area,peaks:peaks.slice(0,12),more:peaks.length>12};
+}
+function alternateForm(expr,v) {
+  if(!Number.isFinite(v))return '';
+  const s=expr.replace(/\s/g,'').replace(/−/g,'-').replace(/√/g,'sqrt');
+  const parts=s.match(/[+-]?(?:\d+\*?)?sqrt\(\d+\)/g);
+  if(parts&&parts.join('')===s&&parts.every((p,i)=>!i||/^[+-]/.test(p))){
+    const groups=new Map();
+    for(const p of parts){
+      let [,sign,c,n]=p.match(/^([+-]?)(\d*)\*?sqrt\((\d+)\)$/);
+      n=Number(n);let factor=Number(c||1)*(sign==='-'?-1:1);
+      if(n>10000000||Math.abs(factor)>1e7)return '';
+      if(!n)continue;
+      for(let d=2;d*d<=n;d++)while(n%(d*d)===0){n/=d*d;factor*=d;}
+      groups.set(n,(groups.get(n)||0)+factor);
+    }
+    let out='';
+    for(const [n,c] of groups)if(c)out+=(c<0?'−':out?'+':'')+(n===1?Math.abs(c):(Math.abs(c)===1?'':Math.abs(c))+'√'+n);
+    return out||'0';
+  }
+  if(Number.isInteger(v)||Math.abs(v)>1e9)return '';
+  for(let d=2;d<=1000;d++){
+    const n=Math.round(v*d);
+    if(n&&Math.abs(v-n/d)<1e-12*Math.max(1,Math.abs(v)))return '≈ '+n+'/'+d;
+  }
+  return '';
+}
+
   function initCalculator() {
     const inputEl = $('#calcInput');
     const resultEl = $('#calcResult');
@@ -6479,7 +6643,13 @@ html.theme-light textarea::placeholder { color: #6e6e73 !important; opacity: 1 !
       });
     }
 
+    function updateAlt(raw,value){
+      const alt=$('#altValue');
+      alt.textContent=alternateForm(raw,value);
+      alt.hidden=!alt.textContent;
+    }
     function updatePreview() {
+      updateAlt('',NaN);
       const raw = inputEl.value.trim();
       if (!raw) {
         resultEl.textContent = '0';
@@ -6495,6 +6665,7 @@ html.theme-light textarea::placeholder { color: #6e6e73 !important; opacity: 1 !
           setResultClasses(['is-pending']);
         } else {
           const text = formatNumber(value, 12);
+          updateAlt(raw,value);
           resultEl.textContent = text;
           resultEl.title = text;
           setResultClasses([]);
@@ -6709,6 +6880,7 @@ html.theme-light textarea::placeholder { color: #6e6e73 !important; opacity: 1 !
     }
 
     function showCalcError(error) {
+      updateAlt('',NaN);
       const detail = error instanceof MathError ? error.message : '表达式有误，请检查输入';
       // Show the specific reason once in the result line (avoid duplicating under it).
       resultEl.textContent = detail || '无法计算';
@@ -6736,6 +6908,7 @@ html.theme-light textarea::placeholder { color: #6e6e73 !important; opacity: 1 !
         resultEl.textContent = text;
         resultEl.title = text;
         setResultClasses([]);
+        updateAlt(raw,value);
         lastAnswer = value;
         hasAnswer = true;
         lastEvaluated = true;
@@ -7653,7 +7826,7 @@ html.theme-light textarea::placeholder { color: #6e6e73 !important; opacity: 1 !
       if (paramKMaxField) paramKMaxField.hidden = !state.hasK;
       if (paramKStepField) paramKStepField.hidden = !state.hasK;
       if (paramBField) paramBField.hidden = !state.hasB;
-      if (paramSliderRow) paramSliderRow.hidden = !state.hasK;
+      if (paramKSliderRow) paramKSliderRow.hidden = !state.hasK;
       if (paramHint) paramHint.hidden = !state.hasK;
       if (state.hasK) {
         state.kActive = snapActiveK(clamp(state.kActive, state.kMin, state.kMax));
@@ -8404,6 +8577,88 @@ html.theme-light textarea::placeholder { color: #6e6e73 !important; opacity: 1 !
       ctx.restore();
     }
 
+    // Embedded in initGraph, sharing the same evaluator and canvas coordinates.
+    let rangePlot=null,playTimer=0;
+    const areaText=$('#labResult'),playBtn=$('#labPlay');
+    function clearRange(){
+      rangePlot=null;areaText.textContent='';scheduleDraw();
+    }
+    function stopLab(){
+      clearInterval(playTimer);playTimer=0;playBtn.textContent='▶ 播放 k';
+    }
+    function currentSnapshot(){
+      const c=activeCurve();
+      if(state.artTemplate||!c||!c.ast||!c.visible)return null;
+      return {expr:c.expr,k:state.kActive,b:state.parameterB,min:state.kMin,max:state.kMax,step:state.kStep};
+    }
+    function recallGraph(s){
+      stopLab();clearRange();
+      if(!s||typeof s.expr!=='string'||s.expr.length>280)throw Error('函数格式有误');
+      if(![s.k,s.b,s.min,s.max,s.step].every(Number.isFinite)||s.min>s.max||s.step<=0||(s.max-s.min)/s.step>=30)throw Error('参数范围无效');
+      parseExpression(s.expr);
+      activeCurve().visible=true;
+      setExpression(s.expr);
+      paramKMin.value=s.min;paramKMax.value=s.max;paramKStep.value=s.step;paramB.value=s.b;
+      state.kActive=s.k;
+      if(!applyParameterInputs({fit:false}))throw Error('请检查参数');
+      updateParameterSlider();resetView();fitY();scheduleDraw();
+      document.dispatchEvent(new Event('fnlog:recall'));
+    }
+    function drawRange(){
+      if(!rangePlot)return;
+      if(rangePlot.key!==JSON.stringify(currentSnapshot())){clearRange();return;}
+      const {pts,peaks}=rangePlot;
+      ctx.save();
+      const zero=toScreenY(0);
+      for(let i=1;i<pts.length;i++){
+        const [a,l]=pts[i-1],[b,r]=pts[i];
+        ctx.fillStyle=(l+r)>=0?'rgba(10,150,255,.26)':'rgba(255,145,45,.3)';
+        const x=toScreenX(a),w=toScreenX(b)-x,y=toScreenY((l+r)/2);
+        ctx.fillRect(x,zero,w+.45,y-zero);
+      }
+      ctx.restore();
+      for(const p of peaks)drawPoint(toScreenX(p.x),toScreenY(p.y),p.sign>0?'#ff9f0a':'#30bfa3',4);
+    }
+    $('#labRun').onclick=()=>{
+      stopLab();clearRange();
+      try{
+        if(!currentSnapshot())throw Error('请先选择可见的函数曲线');
+        if(!applyParameterInputs({fit:false}))throw Error('请检查 k 和 b 的设置');
+        const bound=id=>{
+          const ast=parseExpression($(id).value.trim());
+          if(dependsOnX(ast)||dependsOnParameterDeep(ast)||dependsOnVariableDeep(ast,'ans'))throw Error('端点不能含有 x、k、b 或 Ans');
+          return evaluateAst(ast,0,{angle:'rad',throwDomainErrors:true});
+        };
+        const a=bound('#labA'),b=bound('#labB');
+        const result=analyzeRange(x=>safeEvaluate(state.ast,x),a,b);
+        rangePlot={...result,key:JSON.stringify(currentSnapshot())};
+        const fmt=n=>formatNumber(n,8);
+        areaText.textContent=['∫ f(x) dx ≈ '+fmt(result.area),...result.peaks.map(p=>(p.sign>0?'极大':'极小')+' ≈ ('+fmt(p.x)+', '+fmt(p.y)+')'),result.more?'仅列出前 12 个候选点':result.peaks.length?'':'未检出内部极值'].filter(Boolean).join('\n');
+        scheduleDraw();
+      }catch(e){areaText.textContent=e.message;}
+    };
+    $('#labReset').onclick=()=>{stopLab();clearRange();};
+    playBtn.onclick=()=>{
+      if(playTimer){stopLab();return;}
+      clearRange();
+      if(!currentSnapshot()||!state.hasK){areaText.textContent='在函数里加入 k，例如 k*sin(x)，再播放。';return;}
+      if(!applyParameterInputs({fit:false})||state.kValues.length<2){areaText.textContent='请设置至少两个 k 值。';return;}
+      let dir=1;
+      playBtn.textContent='Ⅱ 暂停';
+      playTimer=setInterval(()=>{
+        if(document.hidden||!state.hasK||!currentSnapshot()||state.kValues.length<2){stopLab();return;}
+        const values=state.kValues;
+        let i=values.findIndex(v=>Math.abs(v-state.kActive)<1e-9);
+        if(i>=values.length-1)dir=-1;if(i<=0)dir=1;
+        paramKSlider.value=values[Math.max(0,i+dir)];
+        paramKSlider.dispatchEvent(new Event('input'));
+      },480);
+    };
+    paramKSlider.addEventListener('pointerdown',stopLab);
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)stopLab();});
+    document.addEventListener('fnzhi:tabchange',e=>{if(e.detail.tab!=='graph')stopLab();});
+    document.addEventListener('fnzhi:env-changed',clearRange);
+
     function drawGraph() {
       if (!resizeCanvas()) return;
       if (!state.initialized) {
@@ -8428,6 +8683,7 @@ html.theme-light textarea::placeholder { color: #6e6e73 !important; opacity: 1 !
       drawGridLines(stepX, COLORS.major, 1);
       drawGridLines(stepY, COLORS.major, 1);
       drawAxesAndLabels(stepX, stepY);
+      drawRange();
 
       // [TEMPLATE 2.1] 模板模式只画参数曲线，保留网格与工具栏。
       if (state.artTemplate) {
@@ -8603,6 +8859,7 @@ html.theme-light textarea::placeholder { color: #6e6e73 !important; opacity: 1 !
     }
 
     function updateFunction({ fit = false } = {}) {
+      stopLab();
       window.clearTimeout(inputTimer);
       const curve = activeCurve();
       if (!curve) return;
@@ -8993,6 +9250,7 @@ html.theme-light textarea::placeholder { color: #6e6e73 !important; opacity: 1 !
       setOverlay,
       clearOverlay: () => setOverlay(null),
       addCurve,
+      currentSnapshot, recallGraph,
       getActiveExpression: () => (activeCurve() ? activeCurve().expr : ''),
       /* [Beta-3.2] 曲线名称、颜色与取值表 */
       setCurveName: (index, name) => {
@@ -10785,7 +11043,15 @@ html.theme-light textarea::placeholder { color: #6e6e73 !important; opacity: 1 !
       return state.templates;
     }
 
-    function recognizeInk(strokes) {
+function crossesInside(a,b) {
+  const p=a[0],q=b[0],u=a[a.length-1],v=b[b.length-1];
+  const ax=u.x-p.x,ay=u.y-p.y,bx=v.x-q.x,by=v.y-q.y;
+  const dx=q.x-p.x,dy=q.y-p.y,det=ax*by-ay*bx;
+  if (Math.abs(det)<1e-8) return false;
+  const t=(dx*by-dy*bx)/det,s=(dx*ay-dy*ax)/det;
+  return t>0.12&&t<0.88&&s>0.12&&s<0.88;
+}
+    function recognizeInk(strokes, capture) {
       const templates = ensureTemplates();
       if (!templates.length || !strokes || !strokes.length) return [];
       const metrics = analyzeInk(strokes);
@@ -10832,8 +11098,8 @@ html.theme-light textarea::placeholder { color: #6e6e73 !important; opacity: 1 !
       }
       if (metrics.width > Math.max(24, metrics.height * 2.8)) boost('−', 0.26);
       if (metrics.height > Math.max(30, metrics.width * 2.5)) boost('1', 0.12);
-      if (metrics.hasPlus) boost('+', 0.32);
-      if (metrics.hasCross) {
+      if (metrics.hasPlus && crossesInside(strokes[0],strokes[1])) boost('+', 0.32);
+      if (metrics.hasCross && strokes.length===2 && crossesInside(strokes[0],strokes[1])) {
         boost('×', 0.22);
         boost('x', 0.16);
       }
@@ -10859,6 +11125,10 @@ html.theme-light textarea::placeholder { color: #6e6e73 !important; opacity: 1 !
         damp('0', 0.06);
       }
 
+      if(enabled && capture){
+        capture.vector=feature(grid);
+        adjust(scores,capture.vector);
+      }
       const sorted = Object.keys(scores).sort((left, right) => scores[right] - scores[left]);
       return sorted.slice(0, 5);
     }
@@ -10871,25 +11141,115 @@ html.theme-light textarea::placeholder { color: #6e6e73 !important; opacity: 1 !
       candidatesEl.appendChild(hint);
     }
 
-    const AMBIG_KEY = 'fnzhi.hand.ambig';
-    function ambiguityPreference() {
-      try {
-        const value = localStorage.getItem(AMBIG_KEY);
-        return value === 'x' || value === '×' ? value : null;
-      } catch (_) {
-        return null;
+    // Ink 1.1: separate from the fnzhi.* and mathlab.* backup namespaces.
+    const ENABLE = 'ink.private.enabled.v1', BANK = 'ink.private.bank.v1';
+    const box = $('#inkBox'), toggle = $('#inkOn'), info = $('#inkInfo'), note = $('#inkNote');
+    const forget = $('#inkForget'), undo = $('#inkUndo'), group = $('#inkGroup');
+    const tr = (cn,hk,en,ja) => ({'zh-HK':hk,'en-US':en,'ja-JP':ja}[document.documentElement.lang] || cn);
+    let enabled=false, bank={}, last=null, armed=false, timer, unavailable=false;
+    function feature(grid) {
+      // 8x8 pooled occupancy, quantized after normalization. No coordinates or timestamps.
+      const v=downsampleGrid(grid,HW_GRID,8);
+      const max=Math.max(...v)||1;
+      return Array.from(v,n=>Math.round(255*n/max));
+    }
+    function adjust(scores, vector) {
+      if(!enabled) return;
+      for(const [ch, samples] of Object.entries(bank)){
+        const sim=Math.max(...samples.map(s=>cosine(s,vector)));
+        if(sim<0.77)continue;
+        const weight=samples.length<4?0.15:samples.length<10?0.30:0.45;
+        scores[ch]+=weight*(sim-.77)/.23*Math.max(0.48,1.12-scores[ch]);
       }
     }
-    function rememberAmbiguity(char) {
-      if (char !== 'x' && char !== '×') return;
-      try { localStorage.setItem(AMBIG_KEY, char); } catch (_) { /* ignore */ }
+    function paintInk(){
+      toggle.checked=enabled;
+      const n=Object.values(bank).reduce((a,b)=>a+b.length,0);
+      $('#inkTitle').textContent=tr('个人笔迹学习','個人筆跡學習','Learn my handwriting','手書き学習');
+      $('#inkDesc').textContent=tr('只在纠正时保存本机字形特征，不上传、不随备份导出。关闭后暂停学习，已存样本保留。','只在修正時儲存本機字形特徵，不上傳或匯出。關閉後保留樣本。','Corrections save shape features on this device only. Never uploaded or exported. Switching off keeps saved samples.','訂正した字形の特徴のみ端末に保存。送信・エクスポートなし。オフでも保存済みデータは残ります。');
+      info.textContent=enabled ? Object.keys(bank).length+'/19 · '+n+tr(' 个样本',' 個樣本',' samples',' 件') : tr('已关闭','已關閉','Off','オフ');
+      undo.hidden=!last;
+      undo.textContent=tr('撤销学习','撤銷學習','Undo learning','学習を戻す');
+      const prev=group.value;
+      group.textContent='';
+      group.add(new Option(tr('全部字符','全部字元','All symbols','すべて'),'*'));
+      for(const [ch,a] of Object.entries(bank)) group.add(new Option(ch+' · '+a.length,ch));
+      group.value=bank[prev]?prev:'*';
+      group.hidden=!enabled||!n;
+      forget.textContent=armed?tr('确认删除','確認刪除','Confirm deletion','削除を確認'):tr('删除样本','刪除樣本','Delete samples','サンプル削除');
+      forget.disabled=enabled&&!n;
     }
-    function orderCandidates(list) {
-      const preferred = ambiguityPreference();
-      if (!preferred) return list;
-      if (!list.includes('x') || !list.includes('×')) return list;
-      return [preferred].concat(list.filter((char) => char !== preferred));
+    function resetInkUI(){
+      clearTimeout(timer);armed=false;note.textContent='';paintInk();
     }
+    function reportFailure(){
+      note.textContent=tr('本地存储操作失败，未完成更改。','本機儲存失敗。','Local storage failed. Change not saved.','保存できませんでした。');
+    }
+    function readInk(){
+      const saved=JSON.parse(localStorage.getItem(BANK)||'{}');
+      if(!saved||Array.isArray(saved)||typeof saved!=='object'||!Object.entries(saved).every(([ch,a])=>GLYPHS.includes(ch)&&Array.isArray(a)&&a.length>0&&a.length<=20&&a.every(v=>Array.isArray(v)&&v.length===64&&v.every(n=>Number.isInteger(n)&&n>=0&&n<=255))))throw Error('Invalid samples');
+      return saved;
+    }
+    function commit(next){
+      try{
+        if(Object.keys(next).length)localStorage.setItem(BANK,JSON.stringify(next));
+        else localStorage.removeItem(BANK);
+        bank=next;return true;
+      }catch(_){reportFailure();return false;}
+    }
+    function learn(c,ch){
+      if(!enabled||!c.vector)return;
+      const base=last&&last.c===c?last.before:bank;
+      const next={...base};
+      if(ch!==c.original){
+        const a=(base[ch]||[]).slice();
+        const duplicate=a.findIndex(s=>cosine(s,c.vector)>.995);
+        if(duplicate>=0)a.splice(duplicate,1);
+        a.push(c.vector);
+        if(a.length>20){
+          let best=-1,index=0;
+          for(let i=0;i<a.length-1;i++)for(let j=i+1;j<a.length;j++){
+            const sim=cosine(a[i],a[j]);if(sim>best){best=sim;index=i;}
+          }
+          a.splice(index,1);
+        }
+        next[ch]=a;
+      }
+      if(!commit(next))return;
+      last=ch===c.original?null:{before:base,c};resetInkUI();
+    }
+    function undoInk(){
+      if(!last||!commit(last.before))return;
+      last=null;resetInkUI();
+    }
+    undo.addEventListener('click',undoInk);
+    group.addEventListener('change',resetInkUI);
+    forget.addEventListener('click',()=>{
+      if(!armed){
+        armed=true;paintInk();
+        note.textContent=(group.value==='*'?tr('将删除全部样本','將刪除全部樣本','Delete all samples?','全件削除しますか？'):tr('将删除此字符的样本','將刪除此字元的樣本','Delete this symbol?','この文字を削除しますか？')+' '+group.value);
+        timer=setTimeout(resetInkUI,5000);return;
+      }
+      const next={...bank};delete next[group.value];
+      if(!commit(group.value==='*'?{}:next))return;
+      last=null;if(state.correction)state.correction.vector=null;
+      resetInkUI();
+      note.textContent=tr('已删除','已刪除','Deleted','削除しました');
+    });
+    toggle.addEventListener('change',()=>{
+      try{
+        const next=toggle.checked?readInk():{};
+        localStorage.setItem(ENABLE,toggle.checked?'1':'0');
+        enabled=toggle.checked;bank=next;last=null;
+        if(state.correction)state.correction.vector=null;
+        resetInkUI();
+      }catch(_){toggle.checked=enabled;reportFailure();}
+    });
+    try{
+      if(localStorage.getItem(ENABLE)==='1'){bank=readInk();enabled=true;}
+    }catch(_){unavailable=true;}
+    paintInk();if(unavailable)reportFailure();
+    document.addEventListener('fnzhi:langchange',resetInkUI);
 
     function renderCandidates() {
       if (!state.correction) {
@@ -10915,8 +11275,7 @@ html.theme-light textarea::placeholder { color: #6e6e73 !important; opacity: 1 !
           if (index < 0 || index >= state.chars.length) return;
           state.chars[index] = char;
           state.correction.selected = char;
-          rememberAmbiguity(char);
-          state.correction.candidates = orderCandidates(state.correction.candidates);
+          learn(state.correction,char);
           renderExpression();
           renderCandidates();
         });
@@ -10925,6 +11284,15 @@ html.theme-light textarea::placeholder { color: #6e6e73 !important; opacity: 1 !
 
       const hint = document.createElement('span');
       hint.className = 'candidate-hint';
+      if(state.correction.candidates.length<GLYPHS.length){
+        const all=document.createElement('button');
+        all.type='button';all.textContent=tr('更多','更多','More','その他');
+        all.addEventListener('click',()=>{
+          const c=state.correction;if(!c)return;
+          c.candidates=[...new Set([...c.candidates,...GLYPHS])];renderCandidates();
+        });
+        candidatesEl.appendChild(all);
+      }
       hint.textContent = '点其它候选可替换';
       candidatesEl.appendChild(hint);
     }
@@ -10959,7 +11327,8 @@ html.theme-light textarea::placeholder { color: #6e6e73 !important; opacity: 1 !
         showToast('先在板上写一个字符');
         return;
       }
-      const candidates = orderCandidates(recognizeInk(state.strokes));
+      const capture={};
+      const candidates = recognizeInk(state.strokes,capture);
       if (!candidates.length) {
         showToast('没有识别出来，请写得大一点再试');
         return;
@@ -10969,6 +11338,7 @@ html.theme-light textarea::placeholder { color: #6e6e73 !important; opacity: 1 !
       state.correction = {
         index: state.chars.length - 1,
         candidates,
+        original: chosen, vector: capture.vector,
         selected: chosen
       };
       renderExpression();
@@ -10978,6 +11348,7 @@ html.theme-light textarea::placeholder { color: #6e6e73 !important; opacity: 1 !
 
     backspaceButton.addEventListener('click', () => {
       if (!state.chars.length) return;
+      if(last && last.c.index===state.chars.length-1)undoInk();
       state.chars.pop();
       state.correction = null;
       renderExpression();
@@ -10985,6 +11356,7 @@ html.theme-light textarea::placeholder { color: #6e6e73 !important; opacity: 1 !
     });
 
     clearExprButton.addEventListener('click', () => {
+      if(last)last.c.index=-1;
       state.chars = [];
       state.correction = null;
       renderExpression();
@@ -11353,6 +11725,7 @@ html.theme-light textarea::placeholder { color: #6e6e73 !important; opacity: 1 !
     saveVariables: saveVariableDefinitions,
     evaluateNumber: evaluateNumberWithEnv,
     createFunction: createFunctionWithEnv,
+    hasFreeX: expr => dependsOnX(parseExpression(expr)),
     validateGraphExpression(expression) {
       const source = String(expression || '').trim();
       if (!source) throw new MathError('函数表达式为空');
@@ -12658,8 +13031,13 @@ html.theme-light textarea::placeholder { color: #6e6e73 !important; opacity: 1 !
       if (aa === 0 || (b !== 0 && bb === 0) || (c !== 0 && cc === 0)) {
         throw new Error('系数尺度差异超出浮点计算范围');
       }
-      const discriminant = bb * bb - 4 * aa * cc;
       const textbookDelta = b * b - 4 * a * c;
+      // Use original integer products when both can be represented exactly.
+      const exact = [a,b,c,b*b,4*a*c].every(Number.isSafeInteger);
+      const scaledDelta = bb*bb-4*aa*cc;
+      const discriminant = exact ? (textbookDelta/scale)/scale :
+        (Number.isFinite(textbookDelta) && textbookDelta!==0 ? (textbookDelta/scale)/scale : scaledDelta);
+      if(!Number.isFinite(discriminant) || (discriminant===0 && textbookDelta!==0 && Number.isFinite(textbookDelta)))throw Error('判别式超出数值精度');
       const sqrtD = Math.sqrt(Math.abs(discriminant));
       quadResult.appendChild(line('a', fmt(a)));
       quadResult.appendChild(line('b', fmt(b)));
@@ -14017,7 +14395,7 @@ Object.assign(FNLOG_I18N, {
     const data = {};
     for (let i = 0; i < window.localStorage.length; i += 1) {
       const key = window.localStorage.key(i);
-      if (key && /^(fnzhi|mathlab)\./.test(key)) data[key] = window.localStorage.getItem(key);
+      if (key && key !== 'fnzhi.hand.ambig' && /^(fnzhi|mathlab)\./.test(key)) data[key] = window.localStorage.getItem(key);
     }
     return data;
   };
@@ -14064,7 +14442,7 @@ Object.assign(FNLOG_I18N, {
   const exportData = async () => {
     const payload = {
       app: 'FnLog',
-      version: '1.0',
+      version: '1.1',
       exportedAt: new Date().toISOString(),
       data: collectKeys()
     };
@@ -14092,6 +14470,7 @@ Object.assign(FNLOG_I18N, {
         if (!entries.length || entries.length > 200) throw new Error('bad entries');
         let total = 0;
         entries.forEach(([key, value]) => {
+          if (key==='fnzhi.hand.ambig') {delete data[key];return;}
           if (!allowed.test(key) || typeof value !== 'string' || value.length > 1024 * 1024) {
             throw new Error('bad entry');
           }
@@ -14101,7 +14480,7 @@ Object.assign(FNLOG_I18N, {
         if (!window.confirm('导入将替换当前 FnLog 本机数据，确定继续吗？')) return;
         snapshot = collectKeys();
         Object.keys(snapshot).forEach((key) => window.localStorage.removeItem(key));
-        entries.forEach(([key, value]) => window.localStorage.setItem(key, value));
+        entries.filter(([key])=>key!=='fnzhi.hand.ambig').forEach(([key, value]) => window.localStorage.setItem(key, value));
         toast('导入成功，正在重新载入');
         window.setTimeout(() => window.location.reload(), 600);
       } catch (_) {
@@ -14261,7 +14640,8 @@ Object.assign(FNLOG_I18N, {
 
   const sendToGraph = (expr) => {
     if (!expr) { toast('没有可发送的表达式'); return; }
-    if (!/(^|[^A-Za-z0-9_])x([^A-Za-z0-9_]|$)/.test(expr)) { toast('表达式里需要包含 x'); return; }
+    try{if(!app.hasFreeX(expr)){toast('表达式里需要包含 x');return;}}
+    catch(e){toast(e.message);return;}
     const input = $('#graphExpr');
     if (!input) return;
     if (!confirmReplace(input.value.trim(), expr.trim(), '图像表达式')) return;
@@ -14358,8 +14738,8 @@ Object.assign(FNLOG_I18N, {
   const ONBOARD_KEY = 'fnzhi.onboard.v1';
   const STEPS = [
     { step: '01 / 03', title: '算', body: '输入表达式，结果随输入出现。历史记录可以搜索、置顶和收藏。' },
-    { step: '02 / 03', title: '画', body: '输入任意 f(x) 得到曲线，导数与切线同时显示，可拖拽和双指缩放。' },
-    { step: '03 / 03', title: '存', body: '所有数据只保存在本机。可在外观设置里导出备份或切换语言。' }
+    { step: '02 / 03', title: '画', body: '从公式手册打开示例，在图像下方展开区间实验，查看积分与极值或播放 k。' },
+    { step: '03 / 03', title: '记', body: '把算式与曲线存进数学笔记。笔记和个人笔迹只留在本机，不随普通备份导出。' }
   ];
 
   const showOnboarding = () => {
@@ -15522,6 +15902,7 @@ Object.assign(FNLOG_I18N, {
   }
 
   applyScope();
+  document.addEventListener('fnlog:recall',renderCards);
   document.addEventListener('fnzhi:tabchange', (event) => {
     if (event.detail && event.detail.tab === 'graph') applyScope();
   });
@@ -15671,7 +16052,7 @@ Object.assign(FNLOG_I18N, {
     ['hand', '手写'],
     ['equation', '方程'],
     ['timer', '计时'],
-    ['stats', '统计']
+    ['stats', '统计'], ['formula','公式'], ['notes','笔记']
   ];
   const sheet = document.getElementById('calcSheet');
   const list = document.getElementById('calcSheetList');
@@ -15718,7 +16099,7 @@ Object.assign(FNLOG_I18N, {
       list.appendChild(button);
     });
   }
-  const TITLES = { calc: '计算', graph: '图像', convert: '换算', hand: '手写', equation: '方程', timer: '计时', stats: '统计' };
+  const TITLES = { calc: '计算', graph: '图像', convert: '换算', hand: '手写', equation: '方程', timer: '计时', stats: '统计', formula:'公式', notes:'笔记' };
   const titleEl = document.getElementById('appTopbarTitle');
   if (titleEl) titleEl.textContent = TITLES[activeTab()] || '计算';
   const openSheet = () => {
@@ -15806,7 +16187,7 @@ Object.assign(FNLOG_I18N, {
 <script>
 /* [内测版] 主屏左右滑动切换板块 */
 (() => {
-  const ORDER = ['calc', 'graph', 'convert', 'hand', 'equation', 'timer', 'stats'];
+  const ORDER = ['calc', 'graph', 'convert', 'hand', 'equation', 'timer', 'stats','formula','notes'];
   const IGNORE = 'canvas, input, textarea, select, button, a, .keypad, .hw-board, .graph-toolbar, .calc-topbar, .tabs, .calc-sheet, .calc-sheet-backdrop, .theme-sheet, .theme-sheet-backdrop, .fn-dialog-backdrop, .onboard-backdrop, .fn-cards, [role="slider"]';
   let sx = 0;
   let sy = 0;
@@ -15855,6 +16236,165 @@ Object.assign(FNLOG_I18N, {
 })();
 </script>
 
-</body>
+<script>
+(()=>{
+// Category, title, identity, conditions, working example, destination.
+const formulas=[
+['代数','完全平方','(a ± b)² = a² ± 2ab + b²','展开时别漏掉中间的两倍乘积。','(5-2)^2','c'],
+['代数','平方差','a² − b² = (a+b)(a−b)','两个数接近时，先求和与差更方便。','(101+99)*(101-99)','c'],
+['代数','一元二次方程','x = (−b ± √Δ)/(2a)\nΔ = b² − 4ac','a ≠ 0。实数范围内，Δ 为负时无实根。','x^2-5x+6','g'],
+['代数','对数换底','logₐ b = ln b / ln a','a > 0，a ≠ 1，b > 0。','ln(8)/ln(2)','c'],
+['代数','指数运算','aᵐ · aⁿ = aᵐ⁺ⁿ','a > 0 时适用于任意实数指数。','2^3*2^(-1)','c'],
+['三角','同角关系','sin²x + cos²x = 1','图像采用弧度。绘制左侧验证恒等式。','sin(x)^2+cos(x)^2','g'],
+['三角','正弦和角','sin(a+b) = sin a cos b + cos a sin b','示例令 a = x，b = π/4。','sin(x+pi/4)','g'],
+['三角','余弦和角','cos(a+b) = cos a cos b − sin a sin b','注意两项之间的负号。','cos(x+pi/3)','g'],
+['三角','正弦二倍角','sin(2x) = 2 sin x cos x','最小正周期为 π。','2*sin(x)*cos(x)','g'],
+['三角','余弦二倍角','cos(2x) = 1 − 2sin²x = 2cos²x − 1','把二次式降为一次三角函数。','1-2*sin(x)^2','g'],
+['三角','正弦函数的振幅','y = k sin x + b','振幅为 |k|。在区间实验中播放 k，观察曲线如何变化。','k*sin(x)+b','g'],
+['数列','等差数列通项','aₙ = a₁ + (n−1)d','从首项到第 n 项共跨过 n−1 个公差。','3+(10-1)*2','c'],
+['数列','等差数列求和','Sₙ = n(a₁+aₙ)/2','把原数列倒序相加，每对之和相同。','100*(1+100)/2','c'],
+['数列','等比数列通项','aₙ = a₁ · qⁿ⁻¹','q 为公比。','2*3^(5-1)','c'],
+['数列','等比数列求和','Sₙ = a₁(1−qⁿ)/(1−q)','q ≠ 1。若 q = 1，则 Sₙ = na₁。','2*(1-3^5)/(1-3)','c'],
+['几何','两点距离','d = √((x₂−x₁)² + (y₂−y₁)²)','把坐标差看作直角三角形的两条直角边。','sqrt((4-1)^2+(6-2)^2)','c'],
+['几何','圆的标准方程','(x−a)² + (y−b)² = r²','圆心 (a,b)，r > 0。示例绘制半径为 3 的上半圆。','sqrt(9-x^2)','g'],
+['几何','椭圆','x²/a² + y²/b² = 1','a > b > 0，c² = a²−b²。示例为上半支。','2*sqrt(1-x^2/16)','g'],
+['几何','双曲线','x²/a² − y²/b² = 1','a,b > 0，c² = a²+b²。示例画出 y ≥ 0 的部分。','sqrt(x^2/4-1)','g'],
+['几何','抛物线','y² = 2px','p > 0，焦点 (p/2,0)。示例取 p = 2，y ≥ 0。','sqrt(4*x)','g'],
+['微积分','幂函数求导','(xⁿ)′ = nxⁿ⁻¹','n 为正整数。示例绘制三次函数，可查看导数。','x^3-3x','g'],
+['微积分','乘积求导','(uv)′ = u′v + uv′','两个函数分别求导一次，另一项保持原样。','x^2*sin(x)','g'],
+['微积分','复合函数求导','[f(g(x))]′ = f′(g(x))g′(x)','由外向内求导，最后乘以内层导数。','sin(x^2)','g'],
+['微积分','切线方程','y = f(x₀) + f′(x₀)(x−x₀)','在可导点 x₀ 处，导数等于切线斜率。','x^2','g'],
+['微积分','定积分','∫ₐᵇ f(x) dx = F(b) − F(a)','f 连续且 F′ = f。示例在 [0,2] 上的积分为 8/3。','x^2','g'],
+['概率','排列数','A(n,m) = n!/(n−m)!','0 ≤ m ≤ n，均为整数。选出 m 个并考虑顺序。','5!/(5-3)!','c'],
+['概率','组合数','C(n,m) = n!/[m!(n−m)!]','0 ≤ m ≤ n，均为整数。不考虑顺序。','5!/(3!*(5-3)!)','c'],
+['概率','二项分布','P(X=k) = C(n,k)pᵏ(1−p)ⁿ⁻ᵏ','独立重复试验，单次成功概率均为 p。示例为抛四次均匀硬币恰有两次正面。','(4!/(2!*2!))*0.5^4','c'],
+['概率','总体方差','σ² = Σ(xᵢ−μ)² / N','μ 为总体均值。示例数据为 1、2、3。','((1-2)^2+(2-2)^2+(3-2)^2)/3','c']
+];
+const app=window.FnLogApp, graph=app.getGraphApp(), calc=app.getCalculatorApp();
+const id=k=>document.getElementById(k);
+const make=(tag,text,cls='')=>{const el=document.createElement(tag);el.className=cls;el.textContent=text;return el;};
+const btn=(label,fn,cls='')=>{const el=make('button',label,cls);el.type='button';el.onclick=fn;return el;};
+const read=(k,def)=>{try{return JSON.parse(localStorage.getItem(k))??def;}catch(_){return def;}};
+const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true;}catch(_){app.toast('本机存储失败，请检查可用空间');return false;}};
+const starKey='fnzhi.formulas.fav.v1',noteKey='notes.private.v1',homeKey='fnzhi.start.v1';
+let category='全部',onlyFav=false,stars=read(starKey,[]),notes=read(noteKey,[]),clip=null,edit=null;
+if(!Array.isArray(stars))stars=[];
+if(!Array.isArray(notes))notes=[];
+const openClip=c=>{
+  try{
+    if(c.kind==='graph'){
+      app.validateGraphExpression(c.expr);
+      app.switchTab('graph');graph.recallGraph(c);
+      id('graphExpr').dispatchEvent(new Event('change',{bubbles:true}));
+    }else{
+      app.switchTab('calc');
+      if(c.mode)calc.setAngle(c.mode);
+      calc.setExpression(c.expr,{evaluate:true});
+    }
+  }catch(e){app.toast(e.message||'无法载入，请检查变量定义');}
+};
+function showFormulas(){
+  const list=id('formulaList'),q=id('findFormula').value.trim().toLowerCase();
+  list.textContent='';
+  id('onlyFav').textContent=onlyFav?'★ 收藏':'☆ 收藏';
+  id('onlyFav').setAttribute('aria-pressed',String(onlyFav));
+  for(const b of id('categories').children)b.setAttribute('aria-pressed',String(b.textContent===category));
+  for(const [cat,title,eq,hint,expr,kind] of formulas){
+    const starred=stars.includes(title);
+    if((onlyFav&&!starred)||(category!=='全部'&&category!==cat)||![cat,title,eq,hint,expr].join(' ').toLowerCase().includes(q))continue;
+    const card=make('article','','paper'),row=make('div','','stackrow');
+    const star=btn(starred?'★':'☆',()=>{
+      const next=starred?stars.filter(s=>s!==title):[...stars,title];
+      if(store(starKey,next)){stars=next;showFormulas();}
+    });
+    star.setAttribute('aria-label',(starred?'取消收藏':'收藏')+title);
+    star.setAttribute('aria-pressed',String(starred));
+    const demo={kind:kind==='g'?'graph':'calc',expr,k:1,b:0,min:-3,max:3,step:1};
+    row.append(btn(kind==='g'?'画出示例':'计算示例',()=>openClip(demo),'boldbtn'),star,btn('记笔记',()=>startNote(demo,title,eq)));
+    card.append(make('small',cat),make('h3',title),make('div',eq,'mathline'),make('p',hint),make('p','示例  '+expr),row);
+    list.append(card);
+  }
+  if(!list.children.length)list.append(make('p',onlyFav?'没有匹配的收藏，点 ☆ 收藏公式。':'没有匹配的公式，请换一个关键词。'));
+}
+for(const c of new Set(['全部',...formulas.map(f=>f[0])]))id('categories').append(btn(c,()=>{category=c;showFormulas();}));
+id('findFormula').oninput=showFormulas;
+id('onlyFav').onclick=()=>{onlyFav=!onlyFav;showFormulas();};
+showFormulas();
+
+function describe(c){
+  if(!c)return '';
+  return c.kind==='graph'?'f(x) = '+c.expr+'\nk = '+c.k+'   b = '+c.b:(c.mode?c.mode.toUpperCase()+'  ':'')+c.expr+(c.result?' = '+c.result:'');
+}
+function attach(c){
+  clip=c;id('attachment').textContent=describe(c);id('attachment').className=c?'mathline':'';
+  id('dropClip').hidden=!c;
+}
+function clearDraft(){
+  edit=null;attach(null);id('noteTitle').value='';id('noteText').value='';id('saveNote').textContent='保存笔记';
+}
+function dirty(){return !!(edit||clip||id('noteTitle').value||id('noteText').value);}
+function startNote(c,title='',text='',record=null){
+  if(dirty()&&!window.confirm('替换当前未保存的笔记草稿？'))return;
+  edit=record;attach(c);id('noteTitle').value=title;id('noteText').value=text;
+  id('saveNote').textContent=record?'保存修改':'保存笔记';
+  app.switchTab('notes');window.scrollTo(0,0);
+}
+function showNotes(){
+  const list=id('noteList'),q=id('findNote').value.toLowerCase().trim();
+  list.textContent='';
+  for(const n of notes){
+    if(![n.title,n.text,describe(n.clip)].join(' ').toLowerCase().includes(q))continue;
+    const card=make('article','','paper'),row=make('div','','stackrow');
+    card.append(make('small',new Date(n.time).toLocaleDateString()),make('h3',n.title));
+    if(n.text)card.append(make('p',n.text,'bodycopy'));
+    if(n.clip){
+      card.append(make('div',describe(n.clip),'mathline'));
+      row.append(btn(n.clip.kind==='graph'?'恢复曲线':'载入计算',()=>openClip(n.clip),'boldbtn'));
+    }
+    row.append(btn('编辑',()=>startNote(n.clip,n.title,n.text,n)),btn('删除',()=>{
+      if(!window.confirm('删除这篇本机笔记？'))return;
+      const next=notes.filter(item=>item!==n);
+      if(store(noteKey,next)){notes=next;if(edit===n)clearDraft();showNotes();}
+    }));
+    card.append(row);list.append(card);
+  }
+  if(!list.children.length)list.append(make('p',q?'没有匹配的笔记。':'从手册选一个例题，或在这里写下第一篇笔记。'));
+}
+id('findNote').oninput=showNotes;
+id('saveNote').onclick=()=>{
+  const text=id('noteText').value.trim(),title=id('noteTitle').value.trim();
+  if(!title&&!text&&!clip){app.toast('请写下内容或添加附件');return;}
+  const next=[{title:title||text.slice(0,28)||clip.expr,text,clip,time:Date.now()},...notes.filter(n=>n!==edit)];
+  if(store(noteKey,next)){notes=next;clearDraft();id('findNote').value='';showNotes();app.toast('已存入本机笔记');}
+};
+id('clearNote').onclick=()=>{if(!dirty()||window.confirm('清空当前草稿？'))clearDraft();};
+id('dropClip').onclick=()=>attach(null);
+function capture(kind,go){
+  let c;
+  if(kind==='calc'){
+    const expr=id('calcInput').value.trim(),result=id('calcResult').textContent;
+    if(!expr||!Number.isFinite(Number(result.replace(/−/g,'-')))){app.toast('请先完成一次有效计算');return;}
+    c={kind,expr,result,mode:calc.getAngle()};
+  }else{
+    const snap=graph.currentSnapshot();
+    if(!snap){app.toast('请先绘制并选中一条可见曲线');return;}
+    c={kind,...snap};
+  }
+  if(go)startNote(c);else attach(c);
+}
+id('clipCalc').onclick=()=>capture('calc',false);
+id('clipGraph').onclick=()=>capture('graph',false);
+id('jotCalc').onclick=()=>capture('calc',true);
+id('labSave').onclick=()=>capture('graph',true);
+showNotes();
+const home=id('homeModule');
+for(const tab of document.querySelectorAll('.tab[data-tab]'))home.add(new Option(tab.textContent.trim(),tab.dataset.tab));
+home.value=read(homeKey,'calc');
+if(!home.value)home.value='calc';
+home.onchange=()=>store(homeKey,home.value);
+if(!location.hash&&home.value!=='calc')window.addEventListener('DOMContentLoaded',()=>app.switchTab(home.value),{once:true});
+
+})();
+</script></body>
 </html>
 

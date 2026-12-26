@@ -5,7 +5,7 @@
 >
 > **请前往 [Releases](https://github.com/dongminghe1145-bot/FnLog/releases) 页面，在对应版本的 “Assets” 中下载：**
 >
-> ### [`FnLog-1.0-android-universal.apk`](https://github.com/dongminghe1145-bot/FnLog/releases)
+> ### [`FnLog-1.1-android-universal.apk`](https://github.com/dongminghe1145-bot/FnLog/releases)
 >
 > **不要点击 “Code → Download ZIP”**，那是源代码，不能直接安装。
 >
@@ -13,13 +13,13 @@
 
 | 我想…… | 去哪里 |
 |---|---|
-| 安装 Android 正式版 | **Releases → Assets → `FnLog-1.0-android-universal.apk`** |
+| 安装 Android 正式版 | **Releases → Assets → `FnLog-1.1-android-universal.apk`** |
 | 查看/编译源码 | **Code → Download ZIP** 或 `git clone` |
 | 反馈问题 | **Issues** |
 
 一个离线优先、单文件网页 + Android WebView 壳的数学工作台。
 
-**状态：1.0 正式版（versionCode 26）**  
+**状态：1.1 正式版（versionCode 29）**  
 应用名：FnLog  
 包名：`com.mathlab.functionworkshop`
 
@@ -36,6 +36,12 @@
 - 变量与自定义函数
 - 计算器按键轻触反馈（跟随系统触摸反馈）
 - 1.0 动效语言：启动、转场、Tab、曲线/模板动画；支持减少动效
+- 函数实验室：参数动态演示、定积分与极值分析
+- 公式手册：29 条常用公式，搜索、收藏、示例与绘图
+- 数学笔记：保存计算结果、函数表达式和参数
+- FnLog Ink：个人手写学习，默认关闭，数据仅存本机
+- 近似分数显示与基础根式化简
+- 自定义启动模块与版本介绍
 - Apple Dark / Apple Light、跟随系统
 - 纯黑 / 纯白主题（4.1 新 UI 固定黑白，强调色选择已移除）
 - 手机与 8.3 / 10.9 / 11 / 12.9 英寸平板适配
@@ -77,6 +83,16 @@ cd android && ./build.sh
 - 建议在 GitHub Actions 中使用 Secrets，或只在本地构建签名 APK。
 - 1.0 正式包使用 D8 9.6.3 生成 DEX；`build.sh` 在设置 `D8_JAR` 时走 D8，否则回退 `dalvik-exchange`。
 - 正式 keystore 丢失后，后续版本无法覆盖升级；请单独离线备份。
+
+## 1.1
+
+- **函数实验室**：参数动态演示、定积分可视化和极值点分析。
+- **公式手册**：29 条常用数学公式，支持搜索、收藏、示例计算与绘图。
+- **数学笔记**：记录计算结果、保存函数表达式及参数，随时恢复曲线。
+- **FnLog Ink**：通过主动纠正逐渐适应用户书写习惯；默认关闭，学习数据只在本机。
+- **近似分数 / 根式化简**、自定义启动模块与版本介绍。
+- 修复部分一元二次方程重根判断、自定义函数调用、隐式乘法发送至图像等问题；优化手写识别与模块联动。
+- 更新日志见 [docs/FnLog-1.1-release-notes.md](docs/FnLog-1.1-release-notes.md)；1.1 新增界面文案目前为中文，四语言补齐排在 1.1.1。
 
 ## 1.0
 
@@ -146,6 +162,7 @@ cd android && ./build.sh
 
 - 原生后台计时与 vivo 原子岛尚未包含。
 - 图内动态读屏标签在英文下仍为中文，后续补齐无障碍。
+- 1.1 新增的公式手册、数学笔记、启动模块等新界面目前为中文文案，四语言在 1.1.1 补齐。
 
 ## License
 

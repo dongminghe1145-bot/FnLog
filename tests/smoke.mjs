@@ -70,7 +70,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 1000
     }
     await page.waitForTimeout(150);
   };
-  if (tabs.length !== 7) throw new Error(`expected 7 tabs, got ${tabs.length}`);
+  if (tabs.length !== 9) throw new Error(`expected 9 tabs, got ${tabs.length}`);
   for (const tab of tabs) {
     await go(tab);
     await page.waitForTimeout(120);
@@ -84,7 +84,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 1000
   if (scrollWidth > innerWidth) throw new Error(`horizontal overflow ${scrollWidth} > ${innerWidth}`);
 
   const version = await page.textContent('.version-tag');
-  if (!version.includes('1.0')) throw new Error(`unexpected version tag: ${version}`);
+  if (!version.includes('1.1')) throw new Error(`unexpected version tag: ${version}`);
 
   await go('convert');
   await page.click('#convertTabRate');
