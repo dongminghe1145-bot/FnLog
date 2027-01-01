@@ -2,16 +2,16 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
-ANDROID_JAR="${ANDROID_JAR:-/usr/lib/android-sdk/platforms/android-23/android.jar}"
+ANDROID_JAR="${ANDROID_JAR:-/usr/lib/android-sdk/platforms/android-35/android.jar}"
 AAPT="${AAPT:-$(command -v aapt)}"
 APKSIGNER="${APKSIGNER:-$(command -v apksigner)}"
 ZIPALIGN="${ZIPALIGN:-$(command -v zipalign)}"
-DX="${DX:-$(command -v dalvik-exchange)}"
+DX="${DX:-$(command -v dalvik-exchange || true)}"
 D8_JAR="${D8_JAR:-}"
 
 KEYSTORE="${KEYSTORE:-$ROOT/keystore/release.jks}"
 KEY_ALIAS="${KEY_ALIAS:-mathlab}"
-OUTPUT_NAME="${OUTPUT_NAME:-FnLog-Beta-3.2-android-universal.apk}"
+OUTPUT_NAME="${OUTPUT_NAME:-FnLog-2.0-Beta2-android-universal.apk}"
 
 : "${STORE_PASS:?Set STORE_PASS in the environment}"
 : "${KEY_PASS:?Set KEY_PASS in the environment}"
@@ -47,7 +47,7 @@ mkdir -p build/classes build/signed output
 echo "[1/5] Compiling Java..."
 find src -name '*.java' > build/sources.txt
 javac -encoding UTF-8 -source 8 -target 8 -Xlint:-options \
-  -bootclasspath "$ANDROID_JAR" \
+  -classpath "$ANDROID_JAR" \
   -d build/classes \
   @build/sources.txt
 
