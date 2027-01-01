@@ -1,0 +1,66 @@
+const privateKeys=['notes.private.v1','ink.private.enabled.v1','ink.private.bank.v1']
+function privateValid(k,s){
+ if(typeof s!=='string')return false
+ if(k===privateKeys[1])return ['0','1'].includes(s)
+ const v=JSON.parse(s)
+ if(k===privateKeys[2])return !!v&&typeof v==='object'&&!Array.isArray(v)&&Object.entries(v).every(([ch,a])=>[...'0123456789x+−×÷.()π'].includes(ch)&&Array.isArray(a)&&a.length>0&&a.length<=20&&a.every(r=>Array.isArray(r)&&r.length===64&&r.every(n=>Number.isInteger(n)&&n>=0&&n<=255)))
+ return Array.isArray(v)&&v.every(n=>n&&typeof n.title==='string'&&typeof n.text==='string'&&Number.isFinite(n.time)&&(!n.clip||typeof n.clip.expr==='string'&&n.clip.expr.length<=280&&(n.clip.kind==='calc'&&typeof n.clip.result==='string'||n.clip.kind==='graph'&&['k','b','min','max','step'].every(p=>Number.isFinite(n.clip[p])))))
+}
+async function fullExport(){
+ if(!confirm(window.solTr('warn')))return
+ try{
+ const data=collectKeys()
+ for(const k of privateKeys){
+ const s=localStorage.getItem(k)
+ if(s===null)continue
+ if(!privateValid(k,s))throw Error()
+ data[k]=s
+ }
+ const body=JSON.stringify({app:'FnLog',schema:2,kind:'full',version:'2.0 Beta 2',exportedAt:new Date().toISOString(),data})
+ const file=new Blob([body],{type:'application/json'})
+ if(file.size>16*1024*1024)throw Error()
+ await saveBlob(file,'FnLog-full-'+Date.now()+'.json',body)
+ }catch{toast('Backup failed')}
+}
+window.saveMarkdown=s=>saveBlob(new Blob([s],{type:'text/markdown'}),'FnLog-'+Date.now()+'.md',s)
+async function backupKey(password,salt){
+ const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveKey'])
+ return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt,iterations:600000},key,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])
+}
+function b64(bytes){
+ let s=''
+ for(let i=0;i<bytes.length;i+=16384)s+=String.fromCharCode(...bytes.subarray(i,i+16384))
+ return btoa(s)
+}
+async function protect(body,password){
+ const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12))
+ const cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv},await backupKey(password,salt),new TextEncoder().encode(body))
+ return JSON.stringify({app:'FnLog',kind:'sealed-v1',salt:b64(salt),iv:b64(iv),box:b64(new Uint8Array(cipher))})
+}
+async function unlock(p,password){
+ const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),salt=bytes(p.salt),iv=bytes(p.iv)
+ if(salt.length!==16||iv.length!==12||p.app!=='FnLog')throw Error()
+ const data=await crypto.subtle.decrypt({name:'AES-GCM',iv},await backupKey(password,salt),bytes(p.box))
+ return JSON.parse(new TextDecoder().decode(data))
+}
+function passwordDialog(create){
+ return new Promise(resolve=>{
+ const d=document.createElement('dialog')
+ d.style.cssText='max-width:min(85vw,360px);border:1px solid #8886;border-radius:22px;padding:22px;background:var(--bg);color:var(--ink)'
+ const form=document.createElement('form');form.method='dialog'
+ const label=document.createElement('p');label.textContent=window.solTr(create?'newpass':'unlock');form.append(label)
+ const fields=[]
+ for(let i=0;i<(create?2:1);i++){
+ const f=document.createElement('input');f.type='password';f.required=true;f.minLength=8;f.autocomplete='off'
+ f.placeholder=window.solTr(i?'repeat':'pass');f.setAttribute('aria-label',f.placeholder);fields.push(f)
+ f.style.cssText='display:block;margin:12px 0;width:100%;padding:12px;border-radius:10px;background:#8882;color:inherit;border:0'
+ form.append(f)
+ }
+ const ok=document.createElement('button'),cancel=document.createElement('button')
+ ok.className=cancel.className='ghost-btn';cancel.type='button';cancel.onclick=()=>d.close()
+ ok.textContent='OK';cancel.textContent=window.solTr('stop');form.append(cancel,ok)
+ form.onsubmit=e=>{e.preventDefault();if(create&&fields[0].value!==fields[1].value){label.textContent=window.solTr('repeat');return}d.close('ok')}
+ d.onclose=()=>{resolve(d.returnValue==='ok'?fields[0].value:null);d.remove()}
+ d.append(form);document.body.append(d);d.showModal()
+ })
+}

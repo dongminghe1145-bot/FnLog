@@ -1,0 +1,60 @@
+window.receiveFnLog=(key,s)=>{
+ const limit={solve:220,graph:260,notes:2000}[key]
+ if(typeof s!=='string'||limit&&s.length>limit){FnLogApp.toast(tr('tooLong'));return false}
+ if(key==='notes'&&s)return window.deskAPI.note(null,'',s)
+ if(key==='toggle'){FnLogApp.switchTab('timer');window.flipClock();return}
+ FnLogApp.switchTab(key)
+ if(key==='solve'&&s){reset();op='solve';render();q.value=s;q.focus()}
+ if(key==='graph'&&s){$('graphExpr').value=s;$('graphExpr').dispatchEvent(new Event('input'));$('graphExpr').focus()}
+}
+window.clockUnavailable=()=>{window.nativeClockFailed=true;FnLogApp.toast(tr('unavailable'))}
+D.limitPoint='极限趋近点|極限趨近點|Limit point|極限の点'
+D.unavailable='后台提醒不可用|背景提醒不可用|Background alerts unavailable|バックグラウンド通知は利用できません'
+const toggles={tap:'按键触感|按鍵觸感|Key feedback|キーの振動',sound:'结束声音|結束聲音|Timer sound|終了音',vibe:'结束振动|結束震動|Timer vibration|終了時に振動',alert:'结束通知|結束通知|Timer notification|終了通知'}
+Object.assign(D,toggles)
+const row=document.createElement('div')
+row.className='theme-section'
+row.setAttribute('data-no-i18n','')
+for(const k in toggles){
+ const label=document.createElement('label'),input=document.createElement('input'),caption=document.createElement('span')
+ input.type='checkbox';input.checked=localStorage.getItem('fnlog.'+k)!=='0'
+ input.onchange=()=>{localStorage.setItem('fnlog.'+k,input.checked?'1':'0');window.updateRunningClock?.()}
+ caption.dataset.tr=k;label.append(input,' ',caption);label.style.cssText='display:flex;gap:12px;align-items:center;min-height:46px';row.append(label)
+}
+$('releaseInfo').before(row)
+Object.assign(D,{
+ sealed:'加密完整备份|加密完整備份|Encrypted full backup|完全バックアップを暗号化',
+ newpass:'包含笔记和笔迹。口令至少 8 位，遗失后无法恢复。|含筆記及筆跡。密碼至少 8 位，遺失後無法恢復。|Includes notes and handwriting. Use at least 8 characters. Lost passwords cannot be recovered.|ノートと筆跡を含みます。8文字以上。忘れた場合は復元できません。',
+ pass:'口令|密碼|Password|パスワード',repeat:'请再次输入相同口令|請再次輸入相同密碼|Repeat the same password|同じパスワードを再入力',
+ unlock:'请输入备份口令|請輸入備份密碼|Enter backup password|バックアップのパスワードを入力',
+ wrong:'口令错误或文件损坏，未恢复|密碼錯誤或檔案損壞|Incorrect password or damaged file|パスワードが違うかファイルが破損しています',
+ backupFail:'备份文件保存失败或数据异常，请检查存储空间。|備份檔案儲存失敗或資料異常。|Backup failed. Check storage or data integrity.|バックアップに失敗しました。空き容量やデータを確認してください。',
+ unknownBackup:'备份含不识别的项目。忽略这些项目并继续？|備份含未識別項目。略過後繼續？|Backup has unrecognized entries. Skip them and continue?|不明なデータを除外して続けますか？',
+ tooLong:'内容超过长度限制，未导入，请先缩短。|內容超過長度限制，未匯入。|Text exceeds the length limit. Nothing imported.|文字数制限を超えています。取り込みませんでした。',
+ domain:'实数条件（适用范围）|實數條件（適用範圍）|Real conditions (valid range)|実数条件（適用範囲）',
+ restrictedAll:'满足条件的所有实数|符合條件的所有實數|All real numbers satisfying the conditions|条件を満たすすべての実数',
+ many:'有无穷多组解|有無窮多組解|Infinitely many solutions|解は無数に存在します',
+ none:'无实数解|無實數解|No real solution|実数解なし',all:'全体实数|所有實數|All real numbers|すべての実数',
+ replay:'重新解题|重新解題|Open in Solve|もう一度解く',preview:'图像预览|圖像預覽|Preview|プレビュー'
+})
+window.replaySolve=r=>{reset();op=r.op;q.value=r.q;$('solAt').value=r.at;FnLogApp.switchTab('solve');render()}
+function preview(expr){
+ const box=$('solPreview'),canvas=$('solCanvas');box.hidden=true
+ if(!expr)return
+ try{
+ const f=FnLogApp.createFunction(expr),c=canvas.getContext('2d')
+ c.clearRect(0,0,600,440);c.beginPath()
+ for(let i=0;i<=600;i+=60){c.moveTo(i,0);c.lineTo(i,440)}
+ for(let i=40;i<=440;i+=60){c.moveTo(0,i);c.lineTo(600,i)}
+ c.lineWidth=1;c.strokeStyle='#8886';c.stroke()
+ c.beginPath();c.moveTo(0,220);c.lineTo(600,220);c.moveTo(300,0);c.lineTo(300,440);c.lineWidth=2;c.strokeStyle='#888';c.stroke()
+ c.beginPath();let lastY
+ for(let i=0;i<=600;i+=2){
+ const y=220-60*f.evaluate((i-300)/60)
+ if(Number.isFinite(y)&&Math.abs(y)<5000){if(Math.abs(lastY-y)<300)c.lineTo(i,y);else c.moveTo(i,y)}
+ lastY=y
+ }
+ c.lineWidth=4;c.strokeStyle=getComputedStyle(canvas).color;c.stroke()
+ $('solExpr').textContent='y = '+expr+'   ·   −5 ≤ x ≤ 5';box.hidden=false
+ }catch{}
+}

@@ -1,0 +1,39 @@
+<section class="panel" id="panel-solve" role="tabpanel" aria-labelledby="tab-solve" hidden>
+<style>
+#calcSheetList button[data-module=solve]{grid-column:1/-1;flex-direction:row;gap:10px;background:#8882;min-height:49px}
+#calcSheetList button[data-module=solve].is-active{background:#8885}
+@media(min-width:900px){body .tabs{grid-template-columns:repeat(10,minmax(0,1fr))!important}}
+#solverLayout{display:grid;gap:16px;align-items:start}
+@media(min-width:850px){#solverLayout{grid-template-columns:1fr 1fr}}
+#solverLayout>*{min-width:0;overflow-wrap:anywhere}
+#solverLayout button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#solAnswer{font:600 clamp(20px,4vw,32px)/1.45 monospace;margin:15px 0}
+#solSteps li{margin:14px 0;white-space:pre-wrap}
+#solSteps{padding-inline-start:26px}
+#solQ{font:18px monospace}
+#solMode,#solSamples{margin-bottom:12px}
+#solAt{width:100px}
+#solHistory button{display:block;width:100%;text-align:left;margin:6px 0;overflow-wrap:anywhere}
+#dataActions{flex-wrap:wrap}
+@media(min-width:1220px){#solverLayout:has(#solPreview:not([hidden])){grid-template-columns:1fr 1fr 1fr}}
+</style>
+<div class="desk" data-no-i18n>
+<div class="desk-head"><small>10 / SOLVE</small><h2 data-tr="solve"></h2></div>
+<div id="solverLayout">
+<div class="paper">
+<div class="stackrow" id="solMode"></div>
+<form id="solForm">
+<input id="solQ" required maxlength="220" placeholder="2x + 1 = 5" autocomplete="off" spellcheck="false">
+<label hidden id="solLim">x → <input id="solAt" value="0" maxlength="14"></label>
+<p data-tr="hint"></p><div class="stackrow" id="solSamples"></div>
+<div class="stackrow"><button class="boldbtn" data-tr="run" id="solRun"></button><button id="solStop" type="button" hidden data-tr="stop"></button></div>
+</form></div>
+<div class="paper"><small data-tr="answer"></small>
+<div id="solAnswer" role="status" aria-live="polite">—</div><p id="solCheck"></p><p id="solDomain" hidden></p>
+<details hidden id="solDetail" open><summary data-tr="steps"></summary><ol id="solSteps"></ol></details>
+<div class="stackrow" id="solActions" hidden><button data-tr="plot" id="solPlot"></button><button data-tr="save" id="solSave"></button></div>
+</div>
+<article class="paper" id="solPreview" hidden><small data-tr="preview"></small><canvas style="width:100%" width="600" height="440" id="solCanvas"></canvas><p id="solExpr"></p></article></div>
+<details class="paper"><summary data-tr="find"></summary>
+<input type="search" id="solFind" autocomplete="off"><div id="solHistory"></div></details>
+</div></section>
