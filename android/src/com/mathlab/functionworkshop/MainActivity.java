@@ -145,7 +145,7 @@ public class MainActivity extends Activity {
 
             @Override
             public void onPageStarted(WebView view, String url, Bitmap favicon) {
-                super.onPageStarted(view, url, favicon);
+                super.onPageStarted(view, url, favicon);ready=false;
                 pageError = false; // [Beta-3.1] 重试时重置错误状态
             }
 
@@ -160,10 +160,17 @@ public class MainActivity extends Activity {
 
             @Override
             public void onPageFinished(WebView view, String url) {
-                super.onPageFinished(view, url);
+                super.onPageFinished(view, url);if(PAGE_URL.equals(url)){ready=true;dispatch(getIntent());}
             }
         });
-        webView.setWebChromeClient(new WebChromeClient());
+        webView.setWebChromeClient(new WebChromeClient(){
+            public boolean onShowFileChooser(WebView view,android.webkit.ValueCallback<Uri[]> cb,FileChooserParams params){
+                if(chooser!=null)chooser.onReceiveValue(null);
+                chooser=cb;
+                try{startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"),33);return true;}
+                catch(Exception ex){chooser=null;return false;}
+            }
+        });
         webView.loadUrl(PAGE_URL);
     }
 
@@ -250,7 +257,77 @@ public class MainActivity extends Activity {
     }
 
     /** Called from the local page when Android back is pressed on the calculator tab. */
+    private boolean ready;
+    private android.webkit.ValueCallback<Uri[]> chooser;
+    @Override protected void onActivityResult(int req,int code,Intent data){
+        super.onActivityResult(req,code,data);
+        if(req==33&&chooser!=null){
+            Uri u=code==RESULT_OK&&data!=null?data.getData():null;
+            chooser.onReceiveValue(u!=null&&"content".equals(u.getScheme())?new Uri[]{u}:null);
+            chooser=null;
+        }
+    }
+    protected void onNewIntent(Intent i){
+        super.onNewIntent(i);setIntent(i);if(ready)dispatch(i);
+    }
+    private void dispatch(Intent i){
+        if(i==null)return;
+        String a=i.getAction();
+        if(Intent.ACTION_SEND.equals(a)&&"text/plain".equals(i.getType())){
+            CharSequence text=i.getCharSequenceExtra(Intent.EXTRA_TEXT);
+            if(text==null)return;
+            if(text.length()>2000){
+                android.widget.Toast.makeText(this,label("share_too_long"),android.widget.Toast.LENGTH_LONG).show();setIntent(new Intent());return;
+            }
+            String s=text.toString();
+            new android.app.AlertDialog.Builder(this).setTitle("FnLog").setMessage(s)
+              .setPositiveButton(label("solve"),(d,k)->send("solve",s))
+              .setNegativeButton(label("notes"),(d,k)->send("notes",s))
+              .setNeutralButton("ƒ(x)",(d,k)->send("graph",s)).show();
+        }else if(a!=null&&a.startsWith(getPackageName()+".")){
+            String key=a.substring(getPackageName().length()+1);
+            if(key.matches("timer|notes|solve|calc|toggleTimer")){
+                send("toggleTimer".equals(key)?"toggle":key,"");
+            }
+        }
+        setIntent(new Intent());
+    }
+    private String label(String name){return getString(getResources().getIdentifier(name,"string",getPackageName()));}
+    private void send(String key,String text){
+        webView.evaluateJavascript("window.receiveFnLog("+org.json.JSONObject.quote(key)+","+org.json.JSONObject.quote(text)+")",null);
+    }
     private class FnLogBridge {
+        @JavascriptInterface public long uptimeMs(){return android.os.SystemClock.elapsedRealtime();}
+        @JavascriptInterface public int bootCount(){return ClockService.bootCount(MainActivity.this);}
+        @JavascriptInterface public void syncClockPlan(String json){
+            runOnUiThread(()->{
+                try{
+                    org.json.JSONObject p=new org.json.JSONObject(json);
+                    if("running".equals(p.optString("state"))&&Build.VERSION.SDK_INT>=33&&p.optBoolean("alert",true)){
+                        android.content.SharedPreferences pref=getSharedPreferences("clock",0);
+                        if(!pref.getBoolean("asked",false)){
+                            pref.edit().putBoolean("asked",true).apply();
+                            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},54);
+                        }
+                    }
+                    ClockService.sync(MainActivity.this,p);
+                    if(webView!=null)webView.evaluateJavascript("window.nativeClockFailed=false",null);
+                }catch(Exception e){if(webView!=null)webView.evaluateJavascript("window.clockUnavailable?.()",null);}
+            });
+        }
+        @JavascriptInterface public void printNote(String text){
+            runOnUiThread(()->{
+                WebView print=new WebView(MainActivity.this);
+                print.setWebViewClient(new WebViewClient(){
+                    public void onPageFinished(WebView v,String url){
+                        android.print.PrintManager pm=getSystemService(android.print.PrintManager.class);
+                        if(pm!=null)pm.print("FnLog",v.createPrintDocumentAdapter("FnLog"),null);
+                    }
+                });
+                print.loadDataWithBaseURL(null,"<meta charset=utf-8><pre style='white-space:pre-wrap;overflow-wrap:anywhere'>"+android.text.TextUtils.htmlEncode(text)+"</pre>","text/html","UTF-8",null);
+            });
+        }
+
         /* [4.2] 计算器按键轻触反馈，跟随系统触摸反馈设置 */
         @JavascriptInterface
         public void hapticTap() {
@@ -276,22 +353,30 @@ public class MainActivity extends Activity {
                 if (Build.VERSION.SDK_INT >= 29) {
                     ContentValues values = new ContentValues();
                     values.put("display_name", safe);
-                    values.put("mime_type", "application/json");
+                    values.put("mime_type",safe.endsWith(".md")?"text/markdown":"application/json");
                     values.put("relative_path", Environment.DIRECTORY_DOWNLOADS);
-                    Uri uri = getContentResolver().insert(
-                            Uri.parse("content://media/external/downloads"), values);
-                    if (uri == null) return false;
-                    OutputStream out = getContentResolver().openOutputStream(uri);
-                    if (out == null) return false;
-                    try { out.write(bytes); } finally { out.close(); }
-                    return true;
+                    values.put("is_pending",1);
+                    Uri uri = getContentResolver().insert(Uri.parse("content://media/external/downloads"), values);
+                    if(uri==null)return false;
+                    boolean success=false;
+                    try{
+                        try(OutputStream out=getContentResolver().openOutputStream(uri)){
+                            if(out==null)return false;
+                            out.write(bytes);out.flush();
+                        }
+                        ContentValues done=new ContentValues();done.put("is_pending",0);
+                        success=getContentResolver().update(uri,done,null,null)>0;
+                        return success;
+                    }finally{if(!success)try{getContentResolver().delete(uri,null,null);}catch(Exception ignored){}}
                 }
                 File dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
                 if (dir == null) return false;
                 if (!dir.exists()) dir.mkdirs();
-                FileOutputStream out = new FileOutputStream(new File(dir, safe));
-                try { out.write(bytes); } finally { out.close(); }
-                return true;
+                File target=new File(dir,safe),temp=File.createTempFile(".fnlog-", ".tmp",dir);
+                try{
+                    try(FileOutputStream out=new FileOutputStream(temp)){out.write(bytes);out.getFD().sync();}
+                    return temp.renameTo(target);
+                }finally{if(temp.exists())temp.delete();}
             } catch (Exception exception) {
                 return false;
             }
