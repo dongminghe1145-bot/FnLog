@@ -14,7 +14,7 @@ const SAMPLES = Number(process.env.FNLOG_HW_SAMPLES || 40);
 const SEED = 20261205;
 
 async function evaluate(pageUrl) {
-  const browser = await chromium.launch({ headless: true });
+  const browser = await chromium.launch({ headless: true,executablePath:process.env.CHROME });
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const page = await context.newPage();
   const errors = [];
