@@ -1,0 +1,6 @@
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+<shortcut android:shortcutId="calc" android:shortcutShortLabel="@string/calc"><intent android:action="com.mathlab.functionworkshop.calc" android:targetPackage="com.mathlab.functionworkshop" android:targetClass="com.mathlab.functionworkshop.MainActivity"/></shortcut>
+<shortcut android:shortcutId="solve" android:shortcutShortLabel="@string/solve"><intent android:action="com.mathlab.functionworkshop.solve" android:targetPackage="com.mathlab.functionworkshop" android:targetClass="com.mathlab.functionworkshop.MainActivity"/></shortcut>
+<shortcut android:shortcutId="timer" android:shortcutShortLabel="@string/timer"><intent android:action="com.mathlab.functionworkshop.timer" android:targetPackage="com.mathlab.functionworkshop" android:targetClass="com.mathlab.functionworkshop.MainActivity"/></shortcut>
+<shortcut android:shortcutId="notes" android:shortcutShortLabel="@string/notes"><intent android:action="com.mathlab.functionworkshop.notes" android:targetPackage="com.mathlab.functionworkshop" android:targetClass="com.mathlab.functionworkshop.MainActivity"/></shortcut>
+</shortcuts>
