@@ -1,3 +1,9 @@
+# FnLog 2.0 Beta 2
+
+[Release notes and test installation](docs/FnLog-2.0-Beta2.md) · [Stable version 1.1](https://github.com/dongminghe1145-bot/FnLog/releases/tag/v1.1)
+
+The original stable release documentation follows.
+
 # FnLog
 
 > [!IMPORTANT]
